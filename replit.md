@@ -1,45 +1,69 @@
-# [Project name]
+# Bright Minds School App
 
-_Replace the heading above with the project's name, and this line with one sentence describing what this app does for users._
+A colorful, gamified mobile school app for Grade 4 students (Class 4A) with a Student Portal and Teacher Portal.
 
 ## Run & Operate
 
-- `pnpm --filter @workspace/api-server run dev` — run the API server (port 5000)
-- `pnpm run typecheck` — full typecheck across all packages
-- `pnpm run build` — typecheck + build all packages
-- `pnpm --filter @workspace/api-spec run codegen` — regenerate API hooks and Zod schemas from the OpenAPI spec
-- `pnpm --filter @workspace/db run push` — push DB schema changes (dev only)
-- Required env: `DATABASE_URL` — Postgres connection string
+- Expo app runs via the `artifacts/bright-minds: expo` workflow
+- Preview in the Replit mobile preview pane, or scan QR code with Expo Go
 
 ## Stack
 
-- pnpm workspaces, Node.js 24, TypeScript 5.9
-- API: Express 5
-- DB: PostgreSQL + Drizzle ORM
-- Validation: Zod (`zod/v4`), `drizzle-zod`
-- API codegen: Orval (from OpenAPI spec)
-- Build: esbuild (CJS bundle)
+- Expo (React Native) + Expo Router (file-based navigation)
+- AsyncStorage for all data persistence (no backend required)
+- @expo/vector-icons (Ionicons), expo-haptics, expo-blur
+- pnpm workspaces, TypeScript
 
 ## Where things live
 
-_Populate as you build — short repo map plus pointers to the source-of-truth file for DB schema, API contracts, theme files, etc._
+- `artifacts/bright-minds/data/seedData.ts` — all seed data, types, constants
+- `artifacts/bright-minds/contexts/AuthContext.tsx` — auth state & login logic
+- `artifacts/bright-minds/contexts/DataContext.tsx` — app data (quizzes, homework, timetable, etc.)
+- `artifacts/bright-minds/app/login.tsx` — login screen (student + teacher)
+- `artifacts/bright-minds/app/student/` — all student portal screens
+- `artifacts/bright-minds/app/teacher/` — all teacher portal screens
+- `artifacts/bright-minds/constants/colors.ts` — design tokens (light palette)
+
+## Navigation
+
+- `/` → checks auth → redirects to `/login`, `/student`, or `/teacher`
+- `/login` → dual-role login screen
+- `/student` → student tab layout (Home, Quizzes, Homework, Stars, Explore)
+- `/student/quiz/[subject]` — live quiz screen with timer
+- `/teacher` → teacher tab layout (Dashboard, Homework, Quizzes, Planner, Timetable)
+
+## Demo Credentials
+
+**Students:**
+- ahmed / password123 (Islamic student, rank 1)
+- sara / password123 (Islamic student, rank 2)
+- emily / password123 (non-Islamic, rank 3)
+
+**Teacher:**
+- teacher / teacher123
+
+## Features
+
+- Student Portal: Dashboard, Quizzes (5 subjects, Islamic Studies gated), Homework submission, Leaderboard, Daily Challenges, AI Learning Cards, Timetable
+- Teacher Portal: Dashboard with stats, Create/manage homework, Create/publish quizzes, Weekly planner, Edit timetable
+- Points system: +50/correct quiz answer, +30/homework submission, +pts for challenges
+- Islamic Studies quizzes only shown to students with isIslamic: true
+- All data persisted via AsyncStorage
 
 ## Architecture decisions
 
-_Populate as you build — non-obvious choices a reader couldn't infer from the code (3-5 bullets)._
-
-## Product
-
-_Describe the high-level user-facing capabilities of this app once they exist._
+- No backend DB — AsyncStorage only for simplicity and offline use
+- Route groups: `(tabs)` just redirects, actual portals are `student/` and `teacher/` path segments with their own Tab layouts
+- Seed data in TypeScript constants (no DB migrations needed)
+- AuthContext wraps the entire app in `_layout.tsx`
+- Colors accessed via `useColors()` hook, always theme-aware
 
 ## User preferences
 
-_Populate as you build — explicit user instructions worth remembering across sessions._
+_Populate as you build._
 
 ## Gotchas
 
-_Populate as you build — sharp edges, "always run X before Y" rules._
-
-## Pointers
-
-- See the `pnpm-workspace` skill for workspace structure, TypeScript setup, and package details
+- `(tabs)` group exists from scaffold — repurposed as a simple redirect wrapper
+- Quiz route uses quiz ID (not subject name) as the URL param: `/student/quiz/[subject]` where `subject` = quiz.id
+- Teacher portal shows all homework for class 4A regardless of which teacher created it

@@ -1,0 +1,257 @@
+Create a modern, colorful, and child-friendly mobile school app for Grade 4 students called *“Bright Minds School App.”* The app should have two separate sections: *Student Portal* and *Teacher Portal* with secure login for both.
+
+The app should feel fun, interactive, gamified, and easy for children aged 8–10 to use. Use bright colors, smooth animations, large buttons, and simple navigation. The design should look professional but playful.
+
+---
+
+# Main Requirements
+
+## 1. Student Portal
+
+After student login, show a dashboard with:
+
+* Welcome message
+* Today’s timetable
+* Homework reminders
+* Daily challenge
+* Leaderboard ranking
+* AI daily learning card
+* Progress points/stars
+
+---
+
+## Student Features
+
+### ✅ Student Login
+
+* Secure login with username and password
+* Role-based access
+* Students can only access their own grade/class
+
+---
+
+### ✅ Quiz Section
+
+Create quiz categories:
+
+* Mathematics
+* Science
+* English
+* GK (General Knowledge)
+* Islamic Studies
+
+IMPORTANT:
+
+* Islamic Studies should only appear for students marked as Islamic students in the database.
+
+Quiz Features:
+
+* Multiple choice questions
+* Instant score
+* Timer
+* Correct/wrong animations
+* Points and rewards system
+* Teacher-created quizzes
+* Daily random quiz
+
+---
+
+### ✅ Timetable
+
+Students should see:
+
+* Daily timetable
+* Weekly timetable
+* Subject colors
+* Time slots
+* Teacher names
+
+---
+
+### ✅ Homework Section
+
+Students can:
+
+* View homework
+* See due dates
+* Upload homework images/files
+* Mark homework as completed
+
+Teachers can later review submissions.
+
+---
+
+### ✅ Daily Challenge
+
+Every day students receive:
+
+* Puzzle
+* Maths challenge
+* Riddle
+* Word game
+* GK question
+
+Students earn points for completing challenges.
+
+---
+
+### ✅ Leaderboard
+
+Show:
+
+* Top students of the week
+* Quiz champions
+* Most active learners
+
+Leaderboard should include:
+
+* Student avatar
+* Points
+* Badges
+* Rank
+
+Use child-friendly and encouraging design.
+
+---
+
+### ✅ AI Daily Learning
+
+Create a small AI-powered learning feature for 5–10 minutes daily.
+
+Examples:
+
+* Word of the day
+* Fun science fact
+* Quick maths trick
+* Mini reading comprehension
+* GK fact
+
+AI should provide:
+
+* Simple Grade 4 level explanations
+* Friendly and motivational tone
+* Safe responses for children
+
+---
+
+# 2. Teacher Portal
+
+Teachers should have a clean and professional dashboard.
+
+---
+
+## Teacher Features
+
+### ✅ Teacher Login
+
+* Secure teacher authentication
+* Access only teacher tools
+* View assigned classes
+
+---
+
+### ✅ Upload Homework
+
+Teachers can:
+
+* Create homework
+* Add instructions
+* Add due dates
+* Upload images/files
+* Assign homework by class
+
+---
+
+### ✅ Create Quiz
+
+Teachers can:
+
+* Create custom quizzes
+* Select subject
+* Add MCQ questions
+* Add answers and explanations
+* Set quiz duration
+* Publish quizzes to selected classes
+
+---
+
+### ✅ Weekly Planner
+
+Teachers can:
+
+* Plan weekly lessons
+* Add teaching topics
+* Add goals/objectives
+* Add reminders
+
+---
+
+### ✅ Timetable Update
+
+Teachers can:
+
+* Update weekly timetable
+* Change subjects
+* Add replacement classes
+* Update classroom information
+
+---
+
+# Design Requirements
+
+Use:
+
+* Modern mobile UI
+* Bright school colors
+* Smooth transitions
+* Cartoon-style icons
+* Child-friendly dashboard
+* Responsive design
+
+---
+
+# Technical Requirements
+
+Build using:
+
+* React Native or Flutter
+* Firebase backend
+* Authentication system
+* Realtime database
+* Clean folder structure
+* API-ready architecture
+
+---
+
+# Additional Features
+
+Add:
+
+* Notification system
+* Reward badges
+* Progress tracking
+* Simple animations
+* Secure database rules
+* Parent-ready architecture for future upgrades
+
+---
+
+# Database Collections
+
+Create collections/tables for:
+
+* Students
+* Teachers
+* Classes
+* Homework
+* Quizzes
+* Timetables
+* Leaderboards
+* DailyChallenges
+* AILearning
+
+---
+
+# Goal
+
+The app should help Grade 4 students learn in a fun, engaging, and gamified way while helping teachers easily manage homework, quizzes, and schedules.
