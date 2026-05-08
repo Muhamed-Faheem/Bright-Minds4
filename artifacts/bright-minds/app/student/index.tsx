@@ -34,8 +34,8 @@ const statBadgeStyles = StyleSheet.create({
 export default function StudentDashboard() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
-  const { user } = useAuth();
-  const { homework, quizzes, aiCards, getTodayTimetable } = useData();
+  const { user, logout } = useAuth();
+  const { homework, aiCards, getTodayTimetable } = useData();
 
   const student = user?.role === "student" ? user : null;
   const todaySchedule = useMemo(() => getTodayTimetable().slice(0, 3), [getTodayTimetable]);
@@ -47,6 +47,12 @@ export default function StudentDashboard() {
   const topPt = insets.top + (Platform.OS === "web" ? 67 : 0);
   const botPt = insets.bottom + (Platform.OS === "web" ? 34 : 90);
 
+  const handleLogout = async () => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    await logout();
+    router.replace("/login");
+  };
+
   return (
     <ScrollView
       style={{ backgroundColor: colors.background }}
@@ -55,14 +61,17 @@ export default function StudentDashboard() {
     >
       {/* Hero Header */}
       <View style={[styles.hero, { backgroundColor: colors.primary }]}>
-        <View>
+        <View style={{ flex: 1 }}>
           <Text style={styles.heroGreet}>Good Morning! 🌟</Text>
           <Text style={styles.heroName}>{student?.name ?? "Student"}</Text>
-          <Text style={styles.heroClass}>Grade 4 • Class 4A</Text>
+          <Text style={styles.heroClass}>Grade 4 • Class 4S</Text>
         </View>
         <View style={styles.avatarCircle}>
           <Text style={styles.avatarText}>{student?.avatar ?? "🧑"}</Text>
         </View>
+        <Pressable onPress={handleLogout} style={styles.logoutBtn}>
+          <Ionicons name="log-out-outline" size={18} color="rgba(255,255,255,0.85)" />
+        </Pressable>
       </View>
 
       {/* Stats Row */}
@@ -183,16 +192,21 @@ const styles = StyleSheet.create({
     borderRadius: 20,
     padding: 20,
     marginBottom: 16,
+    gap: 10,
   },
   heroGreet: { color: "rgba(255,255,255,0.8)", fontSize: 14, fontFamily: "Inter_500Medium" },
   heroName: { color: "#fff", fontSize: 22, fontFamily: "Inter_700Bold", marginTop: 2 },
   heroClass: { color: "rgba(255,255,255,0.7)", fontSize: 12, fontFamily: "Inter_400Regular", marginTop: 4 },
   avatarCircle: {
-    width: 56, height: 56, borderRadius: 28,
+    width: 52, height: 52, borderRadius: 26,
     backgroundColor: "rgba(255,255,255,0.2)",
     alignItems: "center", justifyContent: "center",
   },
-  avatarText: { fontSize: 30 },
+  avatarText: { fontSize: 28 },
+  logoutBtn: {
+    backgroundColor: "rgba(255,255,255,0.2)",
+    borderRadius: 20, padding: 8,
+  },
   statsRow: { flexDirection: "row", paddingHorizontal: 16, marginBottom: 20 },
   section: { paddingHorizontal: 16, marginBottom: 20 },
   sectionHeader: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 10 },

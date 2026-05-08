@@ -41,12 +41,12 @@ export default function TeacherDashboard() {
         <View>
           <Text style={styles.greeting}>Welcome back,</Text>
           <Text style={styles.teacherName}>{teacher?.name ?? "Teacher"}</Text>
-          <Text style={styles.teacherClass}>{teacher?.subject} · Class {teacher?.class}</Text>
+          <Text style={styles.teacherClass}>{teacher?.subject} · Class 4S</Text>
         </View>
         <View style={styles.headerRight}>
           <Text style={styles.teacherAvatar}>{teacher?.avatar ?? "👩‍🏫"}</Text>
           <Pressable
-            onPress={() => { logout(); router.replace("/login"); }}
+            onPress={async () => { await logout(); router.replace("/login"); }}
             style={styles.logoutBtn}
           >
             <Ionicons name="log-out-outline" size={18} color="rgba(255,255,255,0.8)" />

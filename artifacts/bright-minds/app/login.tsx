@@ -4,7 +4,6 @@ import { router } from "expo-router";
 import React, { useState } from "react";
 import {
   ActivityIndicator,
-  Animated,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -18,17 +17,27 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAuth } from "@/contexts/AuthContext";
 import { useColors } from "@/hooks/useColors";
 
+type Role = "student" | "teacher" | "parent";
+
+const ROLE_CONFIG: Record<Role, { label: string; emoji: string; color: string; hint: string; route: string }> = {
+  student: { label: "Student", emoji: "👨‍🎓", color: "#6366F1", hint: "Try: ahmed / password123", route: "/student" },
+  teacher: { label: "Teacher", emoji: "👩‍🏫", color: "#22C55E", hint: "Try: teacher / teacher123", route: "/teacher" },
+  parent: { label: "Parent", emoji: "👨‍👩‍👦", color: "#F59E0B", hint: "Try: parent / parent123", route: "/parent" },
+};
+
 export default function LoginScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const { login } = useAuth();
 
-  const [role, setRole] = useState<"student" | "teacher">("student");
+  const [role, setRole] = useState<Role>("student");
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+
+  const cfg = ROLE_CONFIG[role];
 
   const handleLogin = async () => {
     if (!username.trim() || !password.trim()) {
@@ -46,63 +55,53 @@ export default function LoginScreen() {
       return;
     }
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-    if (role === "student") {
-      router.replace("/student");
-    } else {
-      router.replace("/teacher");
-    }
+    router.replace(cfg.route as any);
   };
 
-  const demoHint = role === "student"
-    ? "Try: ahmed / password123"
-    : "Try: teacher / teacher123";
+  const topPt = insets.top + (Platform.OS === "web" ? 67 : 0);
 
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
       <ScrollView
-        contentContainerStyle={[
-          styles.scroll,
-          { paddingTop: insets.top + (Platform.OS === "web" ? 67 : 0), paddingBottom: insets.bottom + 32 },
-        ]}
+        contentContainerStyle={[styles.scroll, { paddingTop: topPt + 8, paddingBottom: insets.bottom + 32 }]}
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
       >
         {/* Header */}
         <View style={styles.header}>
-          <View style={[styles.iconContainer, { backgroundColor: colors.primary }]}>
+          <View style={[styles.iconContainer, { backgroundColor: cfg.color }]}>
             <Text style={styles.iconEmoji}>🎓</Text>
           </View>
-          <Text style={[styles.appName, { color: colors.primary }]}>Bright Minds</Text>
+          <Text style={[styles.appName, { color: cfg.color }]}>Abdul Ahad's School</Text>
           <Text style={[styles.tagline, { color: colors.mutedForeground }]}>
-            Learn. Grow. Shine! ✨
+            Grade 4 · Class 4S · Learn. Grow. Shine! ✨
           </Text>
         </View>
 
         {/* Role Toggle */}
         <View style={[styles.toggleContainer, { backgroundColor: colors.secondary }]}>
-          {(["student", "teacher"] as const).map((r) => (
-            <Pressable
-              key={r}
-              onPress={() => { setRole(r); setError(""); }}
-              style={[
-                styles.toggleBtn,
-                role === r && { backgroundColor: r === "student" ? colors.primary : colors.green },
-              ]}
-            >
-              <Text style={[
-                styles.toggleText,
-                { color: role === r ? "#fff" : colors.mutedForeground },
-              ]}>
-                {r === "student" ? "👨‍🎓 Student" : "👩‍🏫 Teacher"}
-              </Text>
-            </Pressable>
-          ))}
+          {(Object.keys(ROLE_CONFIG) as Role[]).map((r) => {
+            const c = ROLE_CONFIG[r];
+            const active = role === r;
+            return (
+              <Pressable
+                key={r}
+                onPress={() => { setRole(r); setError(""); setUsername(""); setPassword(""); }}
+                style={[styles.toggleBtn, active && { backgroundColor: c.color }]}
+              >
+                <Text style={styles.toggleEmoji}>{c.emoji}</Text>
+                <Text style={[styles.toggleText, { color: active ? "#fff" : colors.mutedForeground }]}>
+                  {c.label}
+                </Text>
+              </Pressable>
+            );
+          })}
         </View>
 
-        {/* Card */}
-        <View style={[styles.card, { backgroundColor: colors.card, shadowColor: colors.primary }]}>
+        {/* Login Card */}
+        <View style={[styles.card, { backgroundColor: colors.card, shadowColor: cfg.color }]}>
           <Text style={[styles.cardTitle, { color: colors.foreground }]}>
-            {role === "student" ? "Student Login" : "Teacher Login"}
+            {cfg.emoji} {cfg.label} Login
           </Text>
 
           {/* Username */}
@@ -137,11 +136,7 @@ export default function LoginScreen() {
                 autoCapitalize="none"
               />
               <Pressable onPress={() => setShowPassword((p) => !p)} style={styles.eyeBtn}>
-                <Ionicons
-                  name={showPassword ? "eye-off-outline" : "eye-outline"}
-                  size={18}
-                  color={colors.mutedForeground}
-                />
+                <Ionicons name={showPassword ? "eye-off-outline" : "eye-outline"} size={18} color={colors.mutedForeground} />
               </Pressable>
             </View>
           </View>
@@ -153,14 +148,14 @@ export default function LoginScreen() {
             </View>
           ) : null}
 
-          <Text style={[styles.demoHint, { color: colors.mutedForeground }]}>{demoHint}</Text>
+          <Text style={[styles.demoHint, { color: colors.mutedForeground }]}>{cfg.hint}</Text>
 
           <Pressable
             onPress={handleLogin}
             disabled={loading}
             style={({ pressed }) => [
               styles.loginBtn,
-              { backgroundColor: role === "student" ? colors.primary : colors.green },
+              { backgroundColor: cfg.color },
               pressed && { opacity: 0.85 },
             ]}
           >
@@ -168,14 +163,14 @@ export default function LoginScreen() {
               <ActivityIndicator color="#fff" />
             ) : (
               <Text style={styles.loginBtnText}>
-                {role === "student" ? "Start Learning!" : "Enter Portal"}
+                {role === "student" ? "Start Learning!" : role === "teacher" ? "Enter Portal" : "View Progress"}
               </Text>
             )}
           </Pressable>
         </View>
 
         <Text style={[styles.footer, { color: colors.mutedForeground }]}>
-          Grade 4 — Class 4A
+          Abdul Ahad's School — Grade 4S
         </Text>
       </ScrollView>
     </View>
@@ -184,70 +179,50 @@ export default function LoginScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
-  scroll: { paddingHorizontal: 24 },
-  header: { alignItems: "center", marginBottom: 32, marginTop: 16 },
+  scroll: { paddingHorizontal: 20 },
+  header: { alignItems: "center", marginBottom: 28, marginTop: 8 },
   iconContainer: {
     width: 80, height: 80, borderRadius: 24,
     alignItems: "center", justifyContent: "center",
     marginBottom: 12,
-    shadowColor: "#6366F1", shadowOpacity: 0.3, shadowRadius: 12, shadowOffset: { width: 0, height: 4 },
-    elevation: 6,
+    shadowOpacity: 0.3, shadowRadius: 12, shadowOffset: { width: 0, height: 4 }, elevation: 6,
   },
   iconEmoji: { fontSize: 40 },
-  appName: { fontSize: 32, fontFamily: "Inter_700Bold", letterSpacing: -0.5 },
-  tagline: { fontSize: 15, fontFamily: "Inter_400Regular", marginTop: 4 },
+  appName: { fontSize: 26, fontFamily: "Inter_700Bold", letterSpacing: -0.5, textAlign: "center" },
+  tagline: { fontSize: 13, fontFamily: "Inter_400Regular", marginTop: 4, textAlign: "center" },
   toggleContainer: {
-    flexDirection: "row",
-    borderRadius: 14,
-    padding: 4,
-    marginBottom: 24,
+    flexDirection: "row", borderRadius: 16, padding: 4, marginBottom: 20,
   },
   toggleBtn: {
-    flex: 1, paddingVertical: 10, borderRadius: 10,
-    alignItems: "center",
+    flex: 1, paddingVertical: 10, borderRadius: 12,
+    alignItems: "center", gap: 3,
   },
-  toggleText: { fontSize: 14, fontFamily: "Inter_600SemiBold" },
+  toggleEmoji: { fontSize: 18 },
+  toggleText: { fontSize: 11, fontFamily: "Inter_600SemiBold" },
   card: {
-    borderRadius: 20,
-    padding: 24,
-    shadowOpacity: 0.08,
-    shadowRadius: 20,
-    shadowOffset: { width: 0, height: 8 },
-    elevation: 4,
+    borderRadius: 20, padding: 22,
+    shadowOpacity: 0.08, shadowRadius: 20, shadowOffset: { width: 0, height: 8 }, elevation: 4,
     marginBottom: 20,
   },
   cardTitle: { fontSize: 20, fontFamily: "Inter_700Bold", marginBottom: 20 },
   fieldGroup: { marginBottom: 16 },
-  label: { fontSize: 12, fontFamily: "Inter_600SemiBold", marginBottom: 6, letterSpacing: 0.5, textTransform: "uppercase" },
+  label: { fontSize: 11, fontFamily: "Inter_700Bold", marginBottom: 6, letterSpacing: 0.5, textTransform: "uppercase" },
   inputRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    borderRadius: 12,
-    borderWidth: 1,
-    paddingHorizontal: 12,
-    height: 50,
+    flexDirection: "row", alignItems: "center",
+    borderRadius: 12, borderWidth: 1, paddingHorizontal: 12, height: 50,
   },
   inputIcon: { marginRight: 8 },
   input: { flex: 1, fontSize: 15, fontFamily: "Inter_400Regular" },
   eyeBtn: { padding: 4 },
   errorBanner: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-    borderRadius: 8,
-    padding: 10,
-    marginBottom: 12,
+    flexDirection: "row", alignItems: "center", gap: 6,
+    borderRadius: 8, padding: 10, marginBottom: 12,
   },
   errorText: { fontSize: 13, fontFamily: "Inter_500Medium", flex: 1 },
   demoHint: { fontSize: 12, fontFamily: "Inter_400Regular", marginBottom: 16, textAlign: "center" },
   loginBtn: {
-    borderRadius: 14,
-    paddingVertical: 16,
-    alignItems: "center",
-    shadowOpacity: 0.25,
-    shadowRadius: 8,
-    shadowOffset: { width: 0, height: 4 },
-    elevation: 4,
+    borderRadius: 14, paddingVertical: 16, alignItems: "center",
+    shadowOpacity: 0.25, shadowRadius: 8, shadowOffset: { width: 0, height: 4 }, elevation: 4,
   },
   loginBtnText: { color: "#fff", fontSize: 16, fontFamily: "Inter_700Bold" },
   footer: { textAlign: "center", fontSize: 12, fontFamily: "Inter_400Regular" },

@@ -1,4 +1,4 @@
-export type UserRole = "student" | "teacher";
+export type UserRole = "student" | "teacher" | "parent";
 
 export interface Student {
   id: string;
@@ -26,7 +26,18 @@ export interface Teacher {
   avatar: string;
 }
 
-export type AppUser = Student | Teacher;
+export interface Parent {
+  id: string;
+  name: string;
+  username: string;
+  password: string;
+  role: "parent";
+  childId: string;
+  childName: string;
+  avatar: string;
+}
+
+export type AppUser = Student | Teacher | Parent;
 
 export interface QuizQuestion {
   id: string;
@@ -127,7 +138,7 @@ export const SEED_STUDENTS: Student[] = [
     password: "password123",
     role: "student",
     grade: "4",
-    class: "4A",
+    class: "4S",
     isIslamic: true,
     points: 1250,
     avatar: "🧑",
@@ -141,7 +152,7 @@ export const SEED_STUDENTS: Student[] = [
     password: "password123",
     role: "student",
     grade: "4",
-    class: "4A",
+    class: "4S",
     isIslamic: true,
     points: 980,
     avatar: "👧",
@@ -155,7 +166,7 @@ export const SEED_STUDENTS: Student[] = [
     password: "password123",
     role: "student",
     grade: "4",
-    class: "4A",
+    class: "4S",
     isIslamic: false,
     points: 850,
     avatar: "🧒",
@@ -169,7 +180,7 @@ export const SEED_STUDENTS: Student[] = [
     password: "password123",
     role: "student",
     grade: "4",
-    class: "4A",
+    class: "4S",
     isIslamic: true,
     points: 720,
     avatar: "👦",
@@ -183,7 +194,7 @@ export const SEED_STUDENTS: Student[] = [
     password: "password123",
     role: "student",
     grade: "4",
-    class: "4A",
+    class: "4S",
     isIslamic: false,
     points: 610,
     avatar: "👧",
@@ -200,7 +211,7 @@ export const SEED_TEACHERS: Teacher[] = [
     password: "teacher123",
     role: "teacher",
     subject: "Mathematics",
-    class: "4A",
+    class: "4S",
     avatar: "👩‍🏫",
   },
   {
@@ -210,8 +221,41 @@ export const SEED_TEACHERS: Teacher[] = [
     password: "teacher123",
     role: "teacher",
     subject: "Science",
-    class: "4A",
+    class: "4S",
     avatar: "👨‍🏫",
+  },
+];
+
+export const SEED_PARENTS: Parent[] = [
+  {
+    id: "p1",
+    name: "Mr. Hassan (Ahmed's Parent)",
+    username: "parent",
+    password: "parent123",
+    role: "parent",
+    childId: "s1",
+    childName: "Ahmed Hassan",
+    avatar: "👨",
+  },
+  {
+    id: "p2",
+    name: "Mrs. Ali (Sara's Parent)",
+    username: "parent2",
+    password: "parent123",
+    role: "parent",
+    childId: "s2",
+    childName: "Sara Ali",
+    avatar: "👩",
+  },
+  {
+    id: "p3",
+    name: "Mr. Malik (Zaid's Parent)",
+    username: "parent3",
+    password: "parent123",
+    role: "parent",
+    childId: "s4",
+    childName: "Zaid Malik",
+    avatar: "👨",
   },
 ];
 
@@ -220,7 +264,7 @@ export const SEED_QUIZZES: Quiz[] = [
     id: "q1",
     subject: "Mathematics",
     title: "Addition & Subtraction",
-    class: "4A",
+    class: "4S",
     createdBy: "t1",
     publishedAt: new Date().toISOString(),
     durationSeconds: 60,
@@ -266,7 +310,7 @@ export const SEED_QUIZZES: Quiz[] = [
     id: "q2",
     subject: "Science",
     title: "Plants & Animals",
-    class: "4A",
+    class: "4S",
     createdBy: "t2",
     publishedAt: new Date().toISOString(),
     durationSeconds: 60,

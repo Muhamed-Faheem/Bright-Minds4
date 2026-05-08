@@ -17,5 +17,6 @@ export default function Root() {
 
   if (!user) return <Redirect href="/login" />;
   if (user.role === "student") return <Redirect href="/student" />;
-  return <Redirect href="/teacher" />;
+  if (user.role === "teacher") return <Redirect href="/teacher" />;
+  return <Redirect href="/parent" />;
 }

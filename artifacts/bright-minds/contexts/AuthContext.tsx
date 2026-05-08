@@ -1,6 +1,6 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import React, { createContext, useCallback, useContext, useEffect, useState } from "react";
-import { AppUser, SEED_STUDENTS, SEED_TEACHERS } from "@/data/seedData";
+import { AppUser, SEED_PARENTS, SEED_STUDENTS, SEED_TEACHERS } from "@/data/seedData";
 
 interface AuthContextType {
   user: AppUser | null;
@@ -28,7 +28,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const login = useCallback(async (username: string, password: string) => {
-    const allUsers = [...SEED_STUDENTS, ...SEED_TEACHERS];
+    const allUsers = [...SEED_STUDENTS, ...SEED_TEACHERS, ...SEED_PARENTS];
     const found = allUsers.find(
       (u) => u.username.toLowerCase() === username.toLowerCase() && u.password === password
     );
