@@ -2,16 +2,8 @@ import { Ionicons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
 import React, { useState } from "react";
 import {
-  Alert,
-  FlatList,
-  Modal,
-  Platform,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
+  Alert, FlatList, Keyboard, KeyboardAvoidingView, Modal, Platform,
+  Pressable, ScrollView, StyleSheet, Text, TextInput, View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAuth } from "@/contexts/AuthContext";
@@ -19,71 +11,95 @@ import { useData } from "@/contexts/DataContext";
 import { useColors } from "@/hooks/useColors";
 import { Homework, SUBJECTS, SUBJECT_COLORS } from "@/data/seedData";
 
-function genId() {
-  return Date.now().toString() + Math.random().toString(36).substr(2, 9);
+function genId() { return Date.now().toString() + Math.random().toString(36).substr(2, 9); }
+
+const MONTHS = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+
+function SimpleDatePicker({ value, onChange }: { value: Date; onChange: (d: Date) => void }) {
+  const colors = useColors();
+  const today = new Date();
+  return (
+    <View style={dpStyles.row}>
+      {[
+        { label: "Day", min: 1, max: 31, get: () => value.getDate(), set: (v: number) => { const d = new Date(value); d.setDate(v); onChange(d); } },
+        { label: "Month", min: 0, max: 11, get: () => value.getMonth(), set: (v: number) => { const d = new Date(value); d.setMonth(v); onChange(d); }, display: (v: number) => MONTHS[v] },
+        { label: "Year", min: today.getFullYear(), max: today.getFullYear() + 2, get: () => value.getFullYear(), set: (v: number) => { const d = new Date(value); d.setFullYear(v); onChange(d); } },
+      ].map((col) => {
+        const cur = col.get();
+        const display = (col as any).display ? (col as any).display(cur) : String(cur);
+        return (
+          <View key={col.label} style={dpStyles.col}>
+            <Text style={[dpStyles.colLabel, { color: colors.mutedForeground }]}>{col.label}</Text>
+            <View style={[dpStyles.picker, { backgroundColor: colors.muted, borderColor: colors.border }]}>
+              <Pressable onPress={() => col.set(Math.max(col.min, cur - 1))} style={dpStyles.arrow}><Ionicons name="chevron-up" size={16} color={colors.primary} /></Pressable>
+              <Text style={[dpStyles.value, { color: colors.foreground }]}>{display}</Text>
+              <Pressable onPress={() => col.set(Math.min(col.max, cur + 1))} style={dpStyles.arrow}><Ionicons name="chevron-down" size={16} color={colors.primary} /></Pressable>
+            </View>
+          </View>
+        );
+      })}
+    </View>
+  );
 }
+const dpStyles = StyleSheet.create({
+  row: { flexDirection: "row", gap: 10, marginBottom: 8 },
+  col: { flex: 1, alignItems: "center" },
+  colLabel: { fontSize: 10, fontFamily: "Inter_600SemiBold", marginBottom: 4, letterSpacing: 0.5 },
+  picker: { borderRadius: 12, borderWidth: 1, alignItems: "center", paddingVertical: 4, width: "100%" },
+  arrow: { padding: 6 },
+  value: { fontSize: 15, fontFamily: "Inter_700Bold", paddingVertical: 4 },
+});
 
 export default function TeacherHomeworkScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const { user } = useAuth();
-  const { homework, addHomework } = useData();
+  const { homework, addHomework, removeHomework } = useData();
   const teacher = user?.role === "teacher" ? user : null;
 
   const [showForm, setShowForm] = useState(false);
   const [title, setTitle] = useState("");
   const [subject, setSubject] = useState(SUBJECTS[0]);
   const [instructions, setInstructions] = useState("");
-  const [dueDate, setDueDate] = useState("");
+  const [dueDate, setDueDate] = useState(new Date(Date.now() + 3 * 24 * 60 * 60 * 1000));
   const [selectedHw, setSelectedHw] = useState<Homework | null>(null);
 
   const topPt = insets.top + (Platform.OS === "web" ? 67 : 0);
   const botPt = insets.bottom + (Platform.OS === "web" ? 34 : 90);
 
   const handleCreate = () => {
-    if (!title.trim() || !instructions.trim() || !dueDate.trim()) {
-      Alert.alert("Missing Info", "Please fill in all fields.");
-      return;
-    }
-    const dateObj = new Date(dueDate);
-    if (isNaN(dateObj.getTime())) {
-      Alert.alert("Invalid Date", "Please enter date as YYYY-MM-DD (e.g. 2025-06-15)");
-      return;
-    }
+    Keyboard.dismiss();
+    if (!title.trim() || !instructions.trim()) { Alert.alert("Missing Info", "Please fill title and instructions."); return; }
     const newHw: Homework = {
-      id: genId(),
-      title: title.trim(),
-      subject,
-      instructions: instructions.trim(),
-      dueDate: dateObj.toISOString(),
-      class: teacher?.class ?? "4A",
-      createdBy: teacher?.id ?? "t1",
-      createdAt: new Date().toISOString(),
-      submissions: [],
+      id: genId(), title: title.trim(), subject, instructions: instructions.trim(),
+      dueDate: dueDate.toISOString(), class: teacher?.class ?? "4S",
+      createdBy: teacher?.id ?? "t1", createdAt: new Date().toISOString(), submissions: [],
     };
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     addHomework(newHw);
-    setTitle(""); setInstructions(""); setDueDate(""); setSubject(SUBJECTS[0]);
+    setTitle(""); setInstructions(""); setSubject(SUBJECTS[0]); setDueDate(new Date(Date.now() + 3 * 24 * 60 * 60 * 1000));
     setShowForm(false);
-    Alert.alert("Created! 🎉", "Homework assigned to class 4A.");
+    Alert.alert("Created! 🎉", "Homework assigned to Class 4S.");
   };
 
-  const myHomework = homework.filter((hw) => hw.createdBy === teacher?.id || hw.class === teacher?.class);
+  const handleDelete = (id: string) => {
+    Alert.alert("Delete Homework", "Remove this homework?", [
+      { text: "Cancel", style: "cancel" },
+      { text: "Delete", style: "destructive", onPress: () => { removeHomework(id); setSelectedHw(null); } },
+    ]);
+  };
 
   return (
     <View style={[styles.screen, { backgroundColor: colors.background }]}>
       <FlatList
-        data={myHomework}
+        data={homework}
         keyExtractor={(item) => item.id}
         contentContainerStyle={{ paddingTop: topPt + 8, paddingBottom: botPt, paddingHorizontal: 16 }}
         ListHeaderComponent={
           <View>
             <View style={styles.headerRow}>
               <Text style={[styles.title, { color: colors.foreground }]}>Homework 📚</Text>
-              <Pressable
-                onPress={() => setShowForm(true)}
-                style={[styles.addBtn, { backgroundColor: colors.green }]}
-              >
+              <Pressable onPress={() => setShowForm(true)} style={[styles.addBtn, { backgroundColor: colors.green }]}>
                 <Ionicons name="add" size={20} color="#fff" />
                 <Text style={styles.addBtnText}>New</Text>
               </Pressable>
@@ -94,10 +110,8 @@ export default function TeacherHomeworkScreen() {
           const subColor = SUBJECT_COLORS[item.subject] ?? colors.primary;
           const sub = item.submissions.length;
           return (
-            <Pressable
-              onPress={() => setSelectedHw(item)}
-              style={[styles.hwCard, { backgroundColor: colors.card, borderLeftColor: subColor }]}
-            >
+            <Pressable onPress={() => setSelectedHw(item)}
+              style={({ pressed }) => [styles.hwCard, { backgroundColor: colors.card, borderLeftColor: subColor }, pressed && { opacity: 0.8 }]}>
               <View style={styles.hwTop}>
                 <View style={[styles.subTag, { backgroundColor: subColor + "22" }]}>
                   <Text style={[styles.subTagText, { color: subColor }]}>{item.subject}</Text>
@@ -110,9 +124,10 @@ export default function TeacherHomeworkScreen() {
               </View>
               <Text style={[styles.hwTitle, { color: colors.foreground }]}>{item.title}</Text>
               <Text style={[styles.hwInstr, { color: colors.mutedForeground }]} numberOfLines={2}>{item.instructions}</Text>
-              <Text style={[styles.hwDue, { color: colors.mutedForeground }]}>
-                Due: {new Date(item.dueDate).toLocaleDateString()}
-              </Text>
+              <View style={styles.hwFooter}>
+                <Ionicons name="calendar-outline" size={12} color={colors.mutedForeground} />
+                <Text style={[styles.hwDue, { color: colors.mutedForeground }]}>Due: {new Date(item.dueDate).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}</Text>
+              </View>
             </Pressable>
           );
         }}
@@ -125,79 +140,64 @@ export default function TeacherHomeworkScreen() {
       />
 
       {/* Create Form Modal */}
-      <Modal visible={showForm} animationType="slide" transparent>
-        <View style={styles.modalOverlay}>
-          <ScrollView>
-            <View style={[styles.modalCard, { backgroundColor: colors.card }]}>
-              <View style={styles.modalHeader}>
-                <Text style={[styles.modalTitle, { color: colors.foreground }]}>Create Homework</Text>
-                <Pressable onPress={() => setShowForm(false)}>
-                  <Ionicons name="close" size={22} color={colors.foreground} />
+      <Modal visible={showForm} animationType="slide" transparent onRequestClose={() => setShowForm(false)}>
+        <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={{ flex: 1 }}>
+          <View style={styles.modalOverlay}>
+            <ScrollView keyboardShouldPersistTaps="handled">
+              <View style={[styles.modalCard, { backgroundColor: colors.card }]}>
+                <View style={styles.modalHeader}>
+                  <Text style={[styles.modalTitle, { color: colors.foreground }]}>Create Homework</Text>
+                  <Pressable onPress={() => setShowForm(false)}><Ionicons name="close" size={22} color={colors.foreground} /></Pressable>
+                </View>
+
+                <Text style={[styles.label, { color: colors.mutedForeground }]}>TITLE</Text>
+                <TextInput style={[styles.input, { backgroundColor: colors.muted, color: colors.foreground, borderColor: colors.border }]} placeholder="Homework title" placeholderTextColor={colors.mutedForeground} value={title} onChangeText={setTitle} returnKeyType="next" />
+
+                <Text style={[styles.label, { color: colors.mutedForeground }]}>SUBJECT</Text>
+                <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 4 }}>
+                  {SUBJECTS.map((s) => (
+                    <Pressable key={s} onPress={() => setSubject(s)} style={[styles.chip, { backgroundColor: subject === s ? SUBJECT_COLORS[s] ?? colors.primary : colors.muted }]}>
+                      <Text style={[styles.chipText, { color: subject === s ? "#fff" : colors.mutedForeground }]}>{s}</Text>
+                    </Pressable>
+                  ))}
+                </ScrollView>
+
+                <Text style={[styles.label, { color: colors.mutedForeground }]}>INSTRUCTIONS</Text>
+                <TextInput style={[styles.input, styles.multiline, { backgroundColor: colors.muted, color: colors.foreground, borderColor: colors.border }]} placeholder="Describe the task..." placeholderTextColor={colors.mutedForeground} value={instructions} onChangeText={setInstructions} multiline numberOfLines={4} />
+
+                <Text style={[styles.label, { color: colors.mutedForeground }]}>DUE DATE</Text>
+                <SimpleDatePicker value={dueDate} onChange={setDueDate} />
+                <View style={[styles.datePreview, { backgroundColor: colors.primary + "18" }]}>
+                  <Ionicons name="calendar" size={14} color={colors.primary} />
+                  <Text style={[styles.datePreviewText, { color: colors.primary }]}>
+                    Due: {dueDate.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", year: "numeric" })}
+                  </Text>
+                </View>
+
+                <View style={styles.quickDates}>
+                  {[{ label: "+1 day", days: 1 }, { label: "+3 days", days: 3 }, { label: "+1 week", days: 7 }, { label: "+2 weeks", days: 14 }].map(({ label, days }) => (
+                    <Pressable key={label} onPress={() => setDueDate(new Date(Date.now() + days * 24 * 60 * 60 * 1000))} style={[styles.quickBtn, { backgroundColor: colors.muted }]}>
+                      <Text style={[styles.quickBtnText, { color: colors.primary }]}>{label}</Text>
+                    </Pressable>
+                  ))}
+                </View>
+
+                <Pressable onPress={handleCreate} style={[styles.createBtn, { backgroundColor: colors.green }]}>
+                  <Text style={styles.createBtnText}>Assign to Class 4S</Text>
                 </Pressable>
               </View>
-
-              <Text style={[styles.label, { color: colors.mutedForeground }]}>TITLE</Text>
-              <TextInput
-                style={[styles.input, { backgroundColor: colors.muted, color: colors.foreground, borderColor: colors.border }]}
-                placeholder="Homework title"
-                placeholderTextColor={colors.mutedForeground}
-                value={title}
-                onChangeText={setTitle}
-              />
-
-              <Text style={[styles.label, { color: colors.mutedForeground }]}>SUBJECT</Text>
-              <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.subjectRow}>
-                {SUBJECTS.map((s) => (
-                  <Pressable
-                    key={s}
-                    onPress={() => setSubject(s)}
-                    style={[
-                      styles.subjectChip,
-                      { backgroundColor: subject === s ? SUBJECT_COLORS[s] ?? colors.primary : colors.muted },
-                    ]}
-                  >
-                    <Text style={[styles.subjectChipText, { color: subject === s ? "#fff" : colors.mutedForeground }]}>{s}</Text>
-                  </Pressable>
-                ))}
-              </ScrollView>
-
-              <Text style={[styles.label, { color: colors.mutedForeground }]}>INSTRUCTIONS</Text>
-              <TextInput
-                style={[styles.input, styles.multiline, { backgroundColor: colors.muted, color: colors.foreground, borderColor: colors.border }]}
-                placeholder="Describe the homework task..."
-                placeholderTextColor={colors.mutedForeground}
-                value={instructions}
-                onChangeText={setInstructions}
-                multiline
-                numberOfLines={4}
-              />
-
-              <Text style={[styles.label, { color: colors.mutedForeground }]}>DUE DATE (YYYY-MM-DD)</Text>
-              <TextInput
-                style={[styles.input, { backgroundColor: colors.muted, color: colors.foreground, borderColor: colors.border }]}
-                placeholder="e.g. 2025-06-20"
-                placeholderTextColor={colors.mutedForeground}
-                value={dueDate}
-                onChangeText={setDueDate}
-              />
-
-              <Pressable onPress={handleCreate} style={[styles.createBtn, { backgroundColor: colors.green }]}>
-                <Text style={styles.createBtnText}>Assign to Class 4A</Text>
-              </Pressable>
-            </View>
-          </ScrollView>
-        </View>
+            </ScrollView>
+          </View>
+        </KeyboardAvoidingView>
       </Modal>
 
       {/* Submissions Modal */}
-      <Modal visible={!!selectedHw} animationType="slide" transparent>
+      <Modal visible={!!selectedHw} animationType="slide" transparent onRequestClose={() => setSelectedHw(null)}>
         <View style={styles.modalOverlay}>
           <View style={[styles.modalCard, { backgroundColor: colors.card }]}>
             <View style={styles.modalHeader}>
               <Text style={[styles.modalTitle, { color: colors.foreground }]}>Submissions</Text>
-              <Pressable onPress={() => setSelectedHw(null)}>
-                <Ionicons name="close" size={22} color={colors.foreground} />
-              </Pressable>
+              <Pressable onPress={() => setSelectedHw(null)}><Ionicons name="close" size={22} color={colors.foreground} /></Pressable>
             </View>
             <Text style={[styles.hwTitleInModal, { color: colors.mutedForeground }]}>{selectedHw?.title}</Text>
             {(selectedHw?.submissions.length ?? 0) === 0 ? (
@@ -209,13 +209,15 @@ export default function TeacherHomeworkScreen() {
                   <View style={{ flex: 1, marginLeft: 10 }}>
                     <Text style={[styles.subName, { color: colors.foreground }]}>{sub.studentName}</Text>
                     {sub.note ? <Text style={[styles.subNote, { color: colors.mutedForeground }]}>{sub.note}</Text> : null}
+                    <Text style={[styles.subTime, { color: colors.mutedForeground }]}>{new Date(sub.submittedAt).toLocaleDateString()}</Text>
                   </View>
-                  <Text style={[styles.subTime, { color: colors.mutedForeground }]}>
-                    {new Date(sub.submittedAt).toLocaleDateString()}
-                  </Text>
                 </View>
               ))
             )}
+            <Pressable onPress={() => handleDelete(selectedHw?.id ?? "")} style={[styles.deleteBtn, { backgroundColor: colors.destructive + "18", marginTop: 12 }]}>
+              <Ionicons name="trash-outline" size={16} color={colors.destructive} />
+              <Text style={[styles.deleteBtnText, { color: colors.destructive }]}>Delete Homework</Text>
+            </Pressable>
           </View>
         </View>
       </Modal>
@@ -237,6 +239,7 @@ const styles = StyleSheet.create({
   subBadgeText: { fontSize: 11, fontFamily: "Inter_600SemiBold" },
   hwTitle: { fontSize: 15, fontFamily: "Inter_700Bold", marginBottom: 4 },
   hwInstr: { fontSize: 13, fontFamily: "Inter_400Regular", lineHeight: 18, marginBottom: 6 },
+  hwFooter: { flexDirection: "row", alignItems: "center", gap: 4 },
   hwDue: { fontSize: 12, fontFamily: "Inter_500Medium" },
   empty: { alignItems: "center", paddingTop: 60, gap: 12 },
   emptyText: { fontSize: 15, fontFamily: "Inter_500Medium" },
@@ -245,17 +248,23 @@ const styles = StyleSheet.create({
   modalHeader: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 16 },
   modalTitle: { fontSize: 20, fontFamily: "Inter_700Bold" },
   label: { fontSize: 11, fontFamily: "Inter_700Bold", marginBottom: 6, marginTop: 12, letterSpacing: 0.5 },
-  input: { borderRadius: 12, borderWidth: 1, padding: 12, fontSize: 14, fontFamily: "Inter_400Regular" },
+  input: { borderRadius: 12, borderWidth: 1, padding: 12, fontSize: 14, fontFamily: "Inter_400Regular", marginBottom: 4 },
   multiline: { minHeight: 80, textAlignVertical: "top" },
-  subjectRow: { marginBottom: 4 },
-  subjectChip: { borderRadius: 20, paddingHorizontal: 14, paddingVertical: 8, marginRight: 8 },
-  subjectChipText: { fontSize: 12, fontFamily: "Inter_600SemiBold" },
-  createBtn: { borderRadius: 14, paddingVertical: 15, alignItems: "center", marginTop: 20 },
+  chip: { borderRadius: 20, paddingHorizontal: 14, paddingVertical: 8, marginRight: 8 },
+  chipText: { fontSize: 12, fontFamily: "Inter_600SemiBold" },
+  datePreview: { flexDirection: "row", alignItems: "center", gap: 6, borderRadius: 10, padding: 10, marginBottom: 10 },
+  datePreviewText: { fontSize: 13, fontFamily: "Inter_600SemiBold" },
+  quickDates: { flexDirection: "row", gap: 8, flexWrap: "wrap", marginBottom: 4 },
+  quickBtn: { borderRadius: 20, paddingHorizontal: 12, paddingVertical: 7 },
+  quickBtnText: { fontSize: 12, fontFamily: "Inter_600SemiBold" },
+  createBtn: { borderRadius: 14, paddingVertical: 15, alignItems: "center", marginTop: 16 },
   createBtnText: { color: "#fff", fontSize: 15, fontFamily: "Inter_700Bold" },
   hwTitleInModal: { fontSize: 14, fontFamily: "Inter_400Regular", marginBottom: 12 },
   noSub: { fontSize: 14, fontFamily: "Inter_400Regular", textAlign: "center", paddingVertical: 20 },
-  subRow: { flexDirection: "row", alignItems: "center", borderRadius: 12, padding: 12, marginBottom: 8 },
+  subRow: { flexDirection: "row", alignItems: "flex-start", borderRadius: 12, padding: 12, marginBottom: 8 },
   subName: { fontSize: 14, fontFamily: "Inter_600SemiBold" },
   subNote: { fontSize: 12, fontFamily: "Inter_400Regular", marginTop: 2 },
-  subTime: { fontSize: 11, fontFamily: "Inter_400Regular" },
+  subTime: { fontSize: 11, fontFamily: "Inter_400Regular", marginTop: 2 },
+  deleteBtn: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, borderRadius: 12, paddingVertical: 12 },
+  deleteBtnText: { fontSize: 14, fontFamily: "Inter_600SemiBold" },
 });

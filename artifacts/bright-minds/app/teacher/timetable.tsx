@@ -2,24 +2,14 @@ import { Ionicons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
 import React, { useState } from "react";
 import {
-  Alert,
-  Modal,
-  Platform,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
+  Alert, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useData } from "@/contexts/DataContext";
 import { useColors } from "@/hooks/useColors";
 import { DAYS, SUBJECT_COLORS, SUBJECTS, TimetableEntry } from "@/data/seedData";
 
-function genId() {
-  return Date.now().toString() + Math.random().toString(36).substr(2, 9);
-}
+function genId() { return Date.now().toString() + Math.random().toString(36).substr(2, 9); }
 
 export default function TeacherTimetableScreen() {
   const colors = useColors();
@@ -28,6 +18,7 @@ export default function TeacherTimetableScreen() {
 
   const [activeDay, setActiveDay] = useState(DAYS[0]);
   const [showForm, setShowForm] = useState(false);
+  const [editEntry, setEditEntry] = useState<TimetableEntry | null>(null);
   const [subject, setSubject] = useState(SUBJECTS[0]);
   const [time, setTime] = useState("");
   const [teacher, setTeacher] = useState("");
@@ -35,51 +26,43 @@ export default function TeacherTimetableScreen() {
 
   const topPt = insets.top + (Platform.OS === "web" ? 67 : 0);
   const botPt = insets.bottom + (Platform.OS === "web" ? 34 : 90);
+  const dayEntries = timetable.filter((t) => t.day === activeDay).sort((a, b) => a.time.localeCompare(b.time));
 
-  const dayEntries = timetable.filter((t) => t.day === activeDay);
+  const openAdd = () => {
+    setEditEntry(null); setSubject(SUBJECTS[0]); setTime(""); setTeacher(""); setRoom("");
+    setShowForm(true);
+  };
 
-  const handleAdd = () => {
-    if (!time.trim() || !teacher.trim() || !room.trim()) {
-      Alert.alert("Missing Info", "Please fill in all fields.");
-      return;
-    }
-    const newEntry: TimetableEntry = {
-      id: genId(),
-      day: activeDay,
-      subject,
-      time: time.trim(),
-      teacher: teacher.trim(),
-      room: room.trim(),
-      color: SUBJECT_COLORS[subject] ?? colors.primary,
-    };
+  const openEdit = (entry: TimetableEntry) => {
+    setEditEntry(entry); setSubject(entry.subject); setTime(entry.time); setTeacher(entry.teacher); setRoom(entry.room);
+    setShowForm(true);
+  };
+
+  const handleSave = () => {
+    if (!time.trim() || !teacher.trim() || !room.trim()) { Alert.alert("Missing Info", "Please fill in all fields."); return; }
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-    updateTimetable([...timetable, newEntry]);
-    setShowForm(false);
-    setTime(""); setTeacher(""); setRoom("");
+    if (editEntry) {
+      updateTimetable(timetable.map((t) => t.id === editEntry.id ? { ...t, subject, time: time.trim(), teacher: teacher.trim(), room: room.trim(), color: SUBJECT_COLORS[subject] ?? colors.primary } : t));
+    } else {
+      const newEntry: TimetableEntry = { id: genId(), day: activeDay, subject, time: time.trim(), teacher: teacher.trim(), room: room.trim(), color: SUBJECT_COLORS[subject] ?? colors.primary };
+      updateTimetable([...timetable, newEntry]);
+    }
+    setShowForm(false); setTime(""); setTeacher(""); setRoom("");
   };
 
   const handleDelete = (id: string) => {
     Alert.alert("Delete Entry", "Remove this class from the timetable?", [
       { text: "Cancel", style: "cancel" },
-      {
-        text: "Delete", style: "destructive",
-        onPress: () => updateTimetable(timetable.filter((t) => t.id !== id)),
-      },
+      { text: "Delete", style: "destructive", onPress: () => updateTimetable(timetable.filter((t) => t.id !== id)) },
     ]);
   };
 
   return (
     <View style={[styles.screen, { backgroundColor: colors.background }]}>
-      <ScrollView
-        contentContainerStyle={{ paddingTop: topPt + 8, paddingBottom: botPt }}
-        showsVerticalScrollIndicator={false}
-      >
+      <ScrollView contentContainerStyle={{ paddingTop: topPt + 8, paddingBottom: botPt }} showsVerticalScrollIndicator={false}>
         <View style={styles.headerRow}>
           <Text style={[styles.title, { color: colors.foreground }]}>Timetable 🗓</Text>
-          <Pressable
-            onPress={() => setShowForm(true)}
-            style={[styles.addBtn, { backgroundColor: colors.sky }]}
-          >
+          <Pressable onPress={openAdd} style={[styles.addBtn, { backgroundColor: colors.sky }]}>
             <Ionicons name="add" size={20} color="#fff" />
             <Text style={styles.addBtnText}>Add Class</Text>
           </Pressable>
@@ -88,20 +71,9 @@ export default function TeacherTimetableScreen() {
         {/* Day Tabs */}
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 16, gap: 8 }} style={{ marginBottom: 16 }}>
           {DAYS.map((day) => (
-            <Pressable
-              key={day}
-              onPress={() => setActiveDay(day)}
-              style={[
-                styles.dayTab,
-                {
-                  backgroundColor: activeDay === day ? colors.sky : colors.card,
-                  borderColor: activeDay === day ? colors.sky : colors.border,
-                },
-              ]}
-            >
-              <Text style={[styles.dayTabText, { color: activeDay === day ? "#fff" : colors.foreground }]}>
-                {day.slice(0, 3)}
-              </Text>
+            <Pressable key={day} onPress={() => setActiveDay(day)}
+              style={[styles.dayTab, { backgroundColor: activeDay === day ? colors.sky : colors.card, borderColor: activeDay === day ? colors.sky : colors.border }]}>
+              <Text style={[styles.dayTabText, { color: activeDay === day ? "#fff" : colors.foreground }]}>{day.slice(0, 3)}</Text>
               <Text style={[styles.dayCount, { color: activeDay === day ? "rgba(255,255,255,0.8)" : colors.mutedForeground }]}>
                 {timetable.filter((t) => t.day === day).length}
               </Text>
@@ -121,15 +93,13 @@ export default function TeacherTimetableScreen() {
               <View key={entry.id} style={[styles.entryCard, { backgroundColor: colors.card, borderLeftColor: entry.color }]}>
                 <View style={{ flex: 1 }}>
                   <Text style={[styles.entrySubject, { color: colors.foreground }]}>{entry.subject}</Text>
-                  <Text style={[styles.entryMeta, { color: colors.mutedForeground }]}>
-                    {entry.time} · {entry.teacher} · {entry.room}
-                  </Text>
+                  <Text style={[styles.entryMeta, { color: colors.mutedForeground }]}>{entry.time} · {entry.teacher} · {entry.room}</Text>
                 </View>
-                <Pressable
-                  onPress={() => handleDelete(entry.id)}
-                  style={[styles.deleteBtn, { backgroundColor: colors.destructive + "18" }]}
-                >
-                  <Ionicons name="trash-outline" size={16} color={colors.destructive} />
+                <Pressable onPress={() => openEdit(entry)} style={[styles.iconBtn, { backgroundColor: colors.sky + "22" }]}>
+                  <Ionicons name="create-outline" size={15} color={colors.sky} />
+                </Pressable>
+                <Pressable onPress={() => handleDelete(entry.id)} style={[styles.iconBtn, { backgroundColor: colors.destructive + "18" }]}>
+                  <Ionicons name="trash-outline" size={15} color={colors.destructive} />
                 </Pressable>
               </View>
             ))
@@ -137,60 +107,36 @@ export default function TeacherTimetableScreen() {
         </View>
       </ScrollView>
 
-      {/* Add Modal */}
-      <Modal visible={showForm} animationType="slide" transparent>
+      {/* Add/Edit Modal */}
+      <Modal visible={showForm} animationType="slide" transparent onRequestClose={() => setShowForm(false)}>
         <View style={styles.modalOverlay}>
-          <ScrollView>
+          <ScrollView keyboardShouldPersistTaps="handled">
             <View style={[styles.modalCard, { backgroundColor: colors.card }]}>
               <View style={styles.modalHeader}>
-                <Text style={[styles.modalTitle, { color: colors.foreground }]}>Add Class — {activeDay}</Text>
-                <Pressable onPress={() => setShowForm(false)}>
-                  <Ionicons name="close" size={22} color={colors.foreground} />
-                </Pressable>
+                <Text style={[styles.modalTitle, { color: colors.foreground }]}>{editEntry ? "Edit Class" : `Add Class — ${activeDay}`}</Text>
+                <Pressable onPress={() => setShowForm(false)}><Ionicons name="close" size={22} color={colors.foreground} /></Pressable>
               </View>
 
               <Text style={[styles.label, { color: colors.mutedForeground }]}>SUBJECT</Text>
               <ScrollView horizontal showsHorizontalScrollIndicator={false}>
                 {SUBJECTS.map((s) => (
-                  <Pressable
-                    key={s}
-                    onPress={() => setSubject(s)}
-                    style={[styles.chip, { backgroundColor: subject === s ? SUBJECT_COLORS[s] ?? colors.primary : colors.muted }]}
-                  >
+                  <Pressable key={s} onPress={() => setSubject(s)} style={[styles.chip, { backgroundColor: subject === s ? SUBJECT_COLORS[s] ?? colors.primary : colors.muted }]}>
                     <Text style={[styles.chipText, { color: subject === s ? "#fff" : colors.mutedForeground }]}>{s}</Text>
                   </Pressable>
                 ))}
               </ScrollView>
 
               <Text style={[styles.label, { color: colors.mutedForeground }]}>TIME (e.g. 8:00 - 8:45)</Text>
-              <TextInput
-                style={[styles.input, { backgroundColor: colors.muted, color: colors.foreground, borderColor: colors.border }]}
-                placeholder="8:00 - 8:45"
-                placeholderTextColor={colors.mutedForeground}
-                value={time}
-                onChangeText={setTime}
-              />
+              <TextInput style={[styles.input, { backgroundColor: colors.muted, color: colors.foreground, borderColor: colors.border }]} placeholder="8:00 - 8:45" placeholderTextColor={colors.mutedForeground} value={time} onChangeText={setTime} />
 
               <Text style={[styles.label, { color: colors.mutedForeground }]}>TEACHER NAME</Text>
-              <TextInput
-                style={[styles.input, { backgroundColor: colors.muted, color: colors.foreground, borderColor: colors.border }]}
-                placeholder="Mr./Ms. Name"
-                placeholderTextColor={colors.mutedForeground}
-                value={teacher}
-                onChangeText={setTeacher}
-              />
+              <TextInput style={[styles.input, { backgroundColor: colors.muted, color: colors.foreground, borderColor: colors.border }]} placeholder="Mr./Ms. Name" placeholderTextColor={colors.mutedForeground} value={teacher} onChangeText={setTeacher} />
 
               <Text style={[styles.label, { color: colors.mutedForeground }]}>ROOM</Text>
-              <TextInput
-                style={[styles.input, { backgroundColor: colors.muted, color: colors.foreground, borderColor: colors.border }]}
-                placeholder="Room 101"
-                placeholderTextColor={colors.mutedForeground}
-                value={room}
-                onChangeText={setRoom}
-              />
+              <TextInput style={[styles.input, { backgroundColor: colors.muted, color: colors.foreground, borderColor: colors.border }]} placeholder="Room 101" placeholderTextColor={colors.mutedForeground} value={room} onChangeText={setRoom} />
 
-              <Pressable onPress={handleAdd} style={[styles.createBtn, { backgroundColor: colors.sky }]}>
-                <Text style={styles.createBtnText}>Add to Timetable</Text>
+              <Pressable onPress={handleSave} style={[styles.createBtn, { backgroundColor: colors.sky }]}>
+                <Text style={styles.createBtnText}>{editEntry ? "Save Changes" : "Add to Timetable"}</Text>
               </Pressable>
             </View>
           </ScrollView>
@@ -211,15 +157,10 @@ const styles = StyleSheet.create({
   dayCount: { fontSize: 11, fontFamily: "Inter_600SemiBold" },
   emptyCard: { borderRadius: 16, padding: 28, alignItems: "center", gap: 8, borderWidth: 1.5, borderStyle: "dashed" },
   emptyText: { fontSize: 15, fontFamily: "Inter_500Medium" },
-  entryCard: {
-    flexDirection: "row", alignItems: "center",
-    borderRadius: 14, padding: 14, marginBottom: 10,
-    borderLeftWidth: 4,
-    shadowColor: "#000", shadowOpacity: 0.04, shadowRadius: 6, elevation: 1,
-  },
+  entryCard: { flexDirection: "row", alignItems: "center", borderRadius: 14, padding: 14, marginBottom: 10, borderLeftWidth: 4, shadowColor: "#000", shadowOpacity: 0.04, shadowRadius: 6, elevation: 1, gap: 8 },
   entrySubject: { fontSize: 15, fontFamily: "Inter_700Bold" },
   entryMeta: { fontSize: 12, fontFamily: "Inter_400Regular", marginTop: 3 },
-  deleteBtn: { width: 36, height: 36, borderRadius: 18, alignItems: "center", justifyContent: "center" },
+  iconBtn: { width: 34, height: 34, borderRadius: 17, alignItems: "center", justifyContent: "center" },
   modalOverlay: { flex: 1, backgroundColor: "rgba(0,0,0,0.4)", justifyContent: "flex-end" },
   modalCard: { borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 24, paddingBottom: 40 },
   modalHeader: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 16 },
