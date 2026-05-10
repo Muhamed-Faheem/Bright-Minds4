@@ -3,7 +3,7 @@ import * as Haptics from "expo-haptics";
 import { router } from "expo-router";
 import React, { useState } from "react";
 import {
-  Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View,
+  Alert, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAuth } from "@/contexts/AuthContext";
@@ -14,263 +14,357 @@ import { SUBJECT_COLORS, Student } from "@/data/seedData";
 export default function TeacherDashboard() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
-  const { user, logout } = useAuth();
+  const { user, logout, changePassword } = useAuth();
   const { homework, quizzes, leaderboard, students, getTodayTimetable } = useData();
   const teacher = user?.role === "teacher" ? user : null;
 
   const [selectedHw, setSelectedHw] = useState<typeof homework[0] | null>(null);
   const [selectedStudent, setSelectedStudent] = useState<Student | null>(null);
+  const [showProfile, setShowProfile] = useState(false);
+  const [showChangePw, setShowChangePw] = useState(false);
+  const [currentPw, setCurrentPw] = useState("");
+  const [newPw, setNewPw] = useState("");
+  const [confirmPw, setConfirmPw] = useState("");
+  const [pwLoading, setPwLoading] = useState(false);
 
   const todayClasses = getTodayTimetable().slice(0, 4);
   const totalSubmissions = homework.reduce((acc, hw) => acc + hw.submissions.length, 0);
   const topPt = insets.top + (Platform.OS === "web" ? 67 : 0);
   const botPt = insets.bottom + (Platform.OS === "web" ? 34 : 90);
-
   const hwWithSubs = homework.filter((hw) => hw.submissions.length > 0);
+  const topStudents = leaderboard.slice(0, 5);
 
-  const STAT_ACTIONS = [
-    { label: "Total Students", value: students.length, icon: "people", color: colors.primary, route: "/teacher/students" },
-    { label: "Submissions", value: totalSubmissions, icon: "cloud-upload", color: colors.sky, route: "/teacher/homework" },
-    { label: "Quizzes", value: quizzes.length, icon: "school", color: colors.purple, route: "/teacher/quizzes" },
-    { label: "Homework", value: homework.length, icon: "book", color: colors.orange, route: "/teacher/homework" },
-  ];
+  const handleLogout = async () => {
+    setShowProfile(false);
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    await logout();
+    router.replace("/login");
+  };
+
+  const handleChangePw = async () => {
+    if (!newPw || !currentPw) return;
+    if (newPw !== confirmPw) { Alert.alert("Error", "New passwords don't match."); return; }
+    setPwLoading(true);
+    const res = await changePassword(currentPw, newPw);
+    setPwLoading(false);
+    if (res.success) {
+      Alert.alert("✅ Success", res.message);
+      setShowChangePw(false);
+      setCurrentPw(""); setNewPw(""); setConfirmPw("");
+    } else {
+      Alert.alert("Error", res.message);
+    }
+  };
 
   return (
-    <ScrollView style={{ backgroundColor: colors.background }} contentContainerStyle={{ paddingTop: topPt, paddingBottom: botPt }} showsVerticalScrollIndicator={false}>
-      {/* Header */}
-      <View style={[styles.header, { backgroundColor: colors.green }]}>
-        <View style={{ flex: 1 }}>
-          <Text style={styles.greeting}>Welcome back,</Text>
-          <Text style={styles.teacherName}>{teacher?.name ?? "Teacher"}</Text>
-          <Text style={styles.teacherClass}>{teacher?.subject} · Class 4S</Text>
-        </View>
-        <View style={styles.headerRight}>
-          <Text style={styles.teacherAvatar}>{teacher?.avatar ?? "👩‍🏫"}</Text>
-          <Pressable onPress={async () => { await logout(); router.replace("/login"); }} style={styles.logoutBtn}>
-            <Ionicons name="log-out-outline" size={18} color="rgba(255,255,255,0.8)" />
-          </Pressable>
-        </View>
-      </View>
-
-      {/* Clickable Stats */}
-      <View style={styles.statsRow}>
-        {STAT_ACTIONS.map((stat) => (
-          <Pressable key={stat.label} onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); router.push(stat.route as any); }}
-            style={({ pressed }) => [styles.statCard, { backgroundColor: stat.color + "18" }, pressed && { opacity: 0.7 }]}>
-            <Ionicons name={stat.icon as any} size={22} color={stat.color} />
-            <Text style={[styles.statValue, { color: stat.color }]}>{stat.value}</Text>
-            <Text style={[styles.statLabel, { color: colors.mutedForeground }]}>{stat.label}</Text>
-          </Pressable>
-        ))}
-      </View>
-
-      {/* Today's Schedule */}
-      <View style={styles.section}>
-        <View style={styles.sectionHeader}>
-          <Text style={[styles.sectionTitle, { color: colors.foreground }]}>Today's Schedule</Text>
-          <Pressable onPress={() => router.push("/teacher/timetable" as any)}>
-            <Text style={[styles.seeAll, { color: colors.green }]}>Edit</Text>
-          </Pressable>
-        </View>
-        {todayClasses.map((entry) => (
-          <View key={entry.id} style={[styles.classCard, { backgroundColor: colors.card }]}>
-            <View style={[styles.classColor, { backgroundColor: SUBJECT_COLORS[entry.subject] ?? colors.primary }]} />
-            <View style={{ flex: 1 }}>
-              <Text style={[styles.classSubject, { color: colors.foreground }]}>{entry.subject}</Text>
-              <Text style={[styles.classMeta, { color: colors.mutedForeground }]}>{entry.time} · {entry.room}</Text>
-            </View>
+    <>
+      <ScrollView style={{ backgroundColor: colors.background }} contentContainerStyle={{ paddingTop: topPt, paddingBottom: botPt }} showsVerticalScrollIndicator={false}>
+        {/* Hero */}
+        <View style={[styles.hero, { backgroundColor: "#22C55E" }]}>
+          <View style={{ flex: 1 }}>
+            <Text style={styles.heroGreet}>Welcome back! 👋</Text>
+            <Text style={styles.heroName}>{teacher?.name ?? "Teacher"}</Text>
+            <Text style={styles.heroMeta}>{teacher?.subject} • Class {teacher?.class}</Text>
           </View>
-        ))}
-      </View>
+          <Pressable onPress={() => { setShowProfile(true); Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); }} style={styles.avatarCircle}>
+            <Text style={styles.avatarTxt}>{teacher?.avatar ?? "👨‍🏫"}</Text>
+            <View style={styles.editBadge}><Ionicons name="settings-outline" size={9} color="#fff" /></View>
+          </Pressable>
+        </View>
 
-      {/* Quick Actions */}
-      <View style={styles.section}>
-        <Text style={[styles.sectionTitle, { color: colors.foreground }]}>Quick Actions</Text>
-        <View style={styles.actionsGrid}>
+        {/* Stats */}
+        <View style={styles.statsRow}>
           {[
-            { icon: "add-circle-outline", label: "New Homework", color: colors.sky, route: "/teacher/homework" },
-            { icon: "create-outline", label: "New Quiz", color: colors.purple, route: "/teacher/quizzes" },
-            { icon: "people-outline", label: "View Students", color: colors.green, route: "/teacher/students" },
-            { icon: "time-outline", label: "Timetable", color: colors.orange, route: "/teacher/timetable" },
-          ].map((action) => (
-            <Pressable key={action.label}
-              onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); router.push(action.route as any); }}
-              style={({ pressed }) => [styles.actionBtn, { backgroundColor: action.color + "18" }, pressed && { opacity: 0.7 }]}>
-              <Ionicons name={action.icon as any} size={26} color={action.color} />
-              <Text style={[styles.actionLabel, { color: action.color }]}>{action.label}</Text>
+            { label: "Students", value: students.length, color: "#6366F1", icon: "people-outline", route: "/teacher/students" },
+            { label: "Homework", value: homework.length, color: "#F59E0B", icon: "book-outline", route: "/teacher/homework" },
+            { label: "Quizzes", value: quizzes.length, color: "#A855F7", icon: "school-outline", route: "/teacher/quizzes" },
+            { label: "Submitted", value: totalSubmissions, color: "#22C55E", icon: "checkmark-circle-outline", route: "/teacher/homework" },
+          ].map((stat) => (
+            <Pressable key={stat.label} onPress={() => router.push(stat.route as any)}
+              style={[styles.statCard, { backgroundColor: stat.color + "15" }]}>
+              <Ionicons name={stat.icon as any} size={20} color={stat.color} />
+              <Text style={[styles.statValue, { color: stat.color }]}>{stat.value}</Text>
+              <Text style={[styles.statLabel, { color: stat.color }]}>{stat.label}</Text>
             </Pressable>
           ))}
         </View>
-      </View>
 
-      {/* Recent Submissions */}
-      <View style={styles.section}>
-        <View style={styles.sectionHeader}>
-          <Text style={[styles.sectionTitle, { color: colors.foreground }]}>Recent Submissions</Text>
-          <Pressable onPress={() => router.push("/teacher/homework" as any)}>
-            <Text style={[styles.seeAll, { color: colors.green }]}>See all</Text>
-          </Pressable>
+        {/* Today's Timetable */}
+        <View style={styles.section}>
+          <View style={styles.sectionHeader}>
+            <Text style={[styles.sectionTitle, { color: colors.foreground }]}>Today's Classes</Text>
+            <Pressable onPress={() => router.push("/teacher/timetable" as any)}>
+              <Text style={[styles.seeAll, { color: "#22C55E" }]}>Manage</Text>
+            </Pressable>
+          </View>
+          {todayClasses.length === 0 ? (
+            <Text style={[styles.empty, { color: colors.mutedForeground }]}>No classes scheduled today</Text>
+          ) : todayClasses.map((entry) => (
+            <View key={entry.id} style={[styles.ttCard, { backgroundColor: colors.card }]}>
+              <View style={[styles.ttDot, { backgroundColor: SUBJECT_COLORS[entry.subject] ?? "#6366F1" }]} />
+              <View style={{ flex: 1 }}>
+                <Text style={[styles.ttSubject, { color: colors.foreground }]}>{entry.subject}</Text>
+                <Text style={[styles.ttMeta, { color: colors.mutedForeground }]}>{entry.time} · Room {entry.room}</Text>
+              </View>
+            </View>
+          ))}
         </View>
-        {hwWithSubs.slice(0, 3).map((hw) => (
-          <Pressable key={hw.id} onPress={() => setSelectedHw(hw)}
-            style={({ pressed }) => [styles.submissionCard, { backgroundColor: colors.card }, pressed && { opacity: 0.8 }]}>
-            <View style={{ flex: 1 }}>
-              <Text style={[styles.submissionTitle, { color: colors.foreground }]}>{hw.title}</Text>
-              <Text style={[styles.submissionMeta, { color: colors.mutedForeground }]}>
-                {hw.submissions.length} submission{hw.submissions.length !== 1 ? "s" : ""}
-              </Text>
-            </View>
-            <View style={[styles.reviewBadge, { backgroundColor: colors.success + "22" }]}>
-              <Ionicons name="eye-outline" size={14} color={colors.success} />
-              <Text style={[styles.reviewText, { color: colors.success }]}>Review</Text>
-            </View>
-          </Pressable>
-        ))}
-        {hwWithSubs.length === 0 && <Text style={[styles.noSubmissions, { color: colors.mutedForeground }]}>No submissions yet</Text>}
-      </View>
 
-      {/* Top Students */}
-      <View style={styles.section}>
-        <View style={styles.sectionHeader}>
-          <Text style={[styles.sectionTitle, { color: colors.foreground }]}>Top Students</Text>
-          <Pressable onPress={() => router.push("/teacher/students" as any)}>
-            <Text style={[styles.seeAll, { color: colors.green }]}>All students</Text>
-          </Pressable>
-        </View>
-        {leaderboard.slice(0, 3).map((student, i) => (
-          <Pressable key={student.id} onPress={() => setSelectedStudent(student)}
-            style={({ pressed }) => [styles.studentRow, { backgroundColor: colors.card }, pressed && { opacity: 0.8 }]}>
-            <Text style={styles.studentRank}>{["🥇", "🥈", "🥉"][i]}</Text>
-            <Text style={styles.studentAvatar}>{student.avatar}</Text>
-            <View style={{ flex: 1 }}>
-              <Text style={[styles.studentName, { color: colors.foreground }]}>{student.name}</Text>
-              <Text style={[styles.studentPts, { color: colors.mutedForeground }]}>⭐ {student.points} pts · {student.badges.length} badge{student.badges.length !== 1 ? "s" : ""}</Text>
-            </View>
-            <Ionicons name="chevron-forward" size={16} color={colors.mutedForeground} />
-          </Pressable>
-        ))}
-      </View>
-
-      {/* Submissions Modal */}
-      <Modal visible={!!selectedHw} animationType="slide" transparent onRequestClose={() => setSelectedHw(null)}>
-        <View style={styles.modalOverlay}>
-          <View style={[styles.modalCard, { backgroundColor: colors.card }]}>
-            <View style={styles.modalHeader}>
-              <Text style={[styles.modalTitle, { color: colors.foreground }]}>Submissions</Text>
-              <Pressable onPress={() => setSelectedHw(null)}>
-                <Ionicons name="close" size={22} color={colors.foreground} />
+        {/* Recent Submissions */}
+        {hwWithSubs.length > 0 && (
+          <View style={styles.section}>
+            <View style={styles.sectionHeader}>
+              <Text style={[styles.sectionTitle, { color: colors.foreground }]}>Recent Submissions</Text>
+              <Pressable onPress={() => router.push("/teacher/homework" as any)}>
+                <Text style={[styles.seeAll, { color: "#22C55E" }]}>All</Text>
               </Pressable>
             </View>
-            <Text style={[styles.modalSub, { color: colors.mutedForeground }]}>{selectedHw?.title}</Text>
-            {(selectedHw?.submissions.length ?? 0) === 0 ? (
-              <Text style={[styles.noSubmissions, { color: colors.mutedForeground }]}>No submissions yet.</Text>
-            ) : (
-              selectedHw?.submissions.map((sub) => (
-                <View key={sub.studentId} style={[styles.subRow, { backgroundColor: colors.muted }]}>
-                  <Ionicons name="checkmark-circle" size={20} color={colors.success} />
-                  <View style={{ flex: 1, marginLeft: 10 }}>
-                    <Text style={[styles.subName, { color: colors.foreground }]}>{sub.studentName}</Text>
-                    {sub.note ? <Text style={[styles.subNote, { color: colors.mutedForeground }]}>{sub.note}</Text> : null}
-                    <Text style={[styles.subTime, { color: colors.mutedForeground }]}>{new Date(sub.submittedAt).toLocaleDateString()}</Text>
-                  </View>
+            {hwWithSubs.slice(0, 3).map((hw) => (
+              <Pressable key={hw.id} onPress={() => setSelectedHw(hw)}
+                style={[styles.hwCard, { backgroundColor: colors.card }]}>
+                <View style={{ flex: 1 }}>
+                  <Text style={[styles.hwTitle, { color: colors.foreground }]}>{hw.title}</Text>
+                  <Text style={[styles.hwMeta, { color: colors.mutedForeground }]}>{hw.submissions.length} submission{hw.submissions.length !== 1 ? "s" : ""} · {hw.subject}</Text>
                 </View>
-              ))
-            )}
+                <View style={[styles.reviewBtn, { backgroundColor: "#22C55E" }]}>
+                  <Text style={styles.reviewBtnTxt}>Review</Text>
+                </View>
+              </Pressable>
+            ))}
+          </View>
+        )}
+
+        {/* Top Students */}
+        <View style={styles.section}>
+          <View style={styles.sectionHeader}>
+            <Text style={[styles.sectionTitle, { color: colors.foreground }]}>Top Students 🏆</Text>
+            <Pressable onPress={() => router.push("/teacher/students" as any)}>
+              <Text style={[styles.seeAll, { color: "#22C55E" }]}>All</Text>
+            </Pressable>
+          </View>
+          {topStudents.map((st, i) => (
+            <Pressable key={st.id} onPress={() => setSelectedStudent(st)}
+              style={[styles.studentRow, { backgroundColor: colors.card }]}>
+              <Text style={styles.rankMedal}>{i === 0 ? "🥇" : i === 1 ? "🥈" : i === 2 ? "🥉" : `#${i + 1}`}</Text>
+              <Text style={styles.studentAvatar}>{st.avatar}</Text>
+              <View style={{ flex: 1 }}>
+                <Text style={[styles.studentName, { color: colors.foreground }]}>{st.name}</Text>
+                <Text style={[styles.studentMeta, { color: colors.mutedForeground }]}>{st.badges.length} badges</Text>
+              </View>
+              <Text style={[styles.studentPoints, { color: "#22C55E" }]}>⭐ {st.points}</Text>
+            </Pressable>
+          ))}
+        </View>
+
+        {/* Quick Actions */}
+        <View style={styles.section}>
+          <Text style={[styles.sectionTitle, { color: colors.foreground }]}>Quick Actions</Text>
+          <View style={styles.quickGrid}>
+            {[
+              { icon: "person-add-outline", label: "Add Student", color: "#6366F1", route: "/teacher/students" },
+              { icon: "add-circle-outline", label: "New Homework", color: "#F59E0B", route: "/teacher/homework" },
+              { icon: "create-outline", label: "New Quiz", color: "#A855F7", route: "/teacher/quizzes" },
+              { icon: "calendar-outline", label: "Timetable", color: "#0EA5E9", route: "/teacher/timetable" },
+            ].map((a) => (
+              <Pressable key={a.label} onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); router.push(a.route as any); }}
+                style={[styles.quickBtn, { backgroundColor: a.color + "18" }]}>
+                <Ionicons name={a.icon as any} size={24} color={a.color} />
+                <Text style={[styles.quickLabel, { color: a.color }]}>{a.label}</Text>
+              </Pressable>
+            ))}
           </View>
         </View>
-      </Modal>
+      </ScrollView>
+
+      {/* Submission Review Modal */}
+      {selectedHw && (
+        <Modal visible animationType="slide" transparent onRequestClose={() => setSelectedHw(null)}>
+          <Pressable style={styles.overlay} onPress={() => setSelectedHw(null)}>
+            <Pressable style={[styles.bottomSheet, { backgroundColor: colors.card }]} onPress={() => {}}>
+              <View style={[styles.handle, { backgroundColor: colors.border }]} />
+              <Text style={[styles.sheetTitle, { color: colors.foreground }]}>📋 {selectedHw.title}</Text>
+              <Text style={[styles.sheetSub, { color: colors.mutedForeground }]}>{selectedHw.subject} · {selectedHw.submissions.length} submissions</Text>
+              <ScrollView style={{ marginTop: 14, maxHeight: 320 }}>
+                {selectedHw.submissions.map((sub, i) => (
+                  <View key={i} style={[styles.subRow, { borderBottomColor: colors.border }]}>
+                    <View style={styles.subAvatar}><Ionicons name="person-outline" size={16} color="#6366F1" /></View>
+                    <View style={{ flex: 1 }}>
+                      <Text style={[styles.subName, { color: colors.foreground }]}>{sub.studentName}</Text>
+                      {sub.note ? <Text style={[styles.subNote, { color: colors.mutedForeground }]}>"{sub.note}"</Text> : null}
+                    </View>
+                    <Ionicons name="checkmark-circle" size={18} color="#22C55E" />
+                  </View>
+                ))}
+              </ScrollView>
+              <Pressable onPress={() => setSelectedHw(null)} style={[styles.closeBottomBtn, { backgroundColor: colors.muted }]}>
+                <Text style={{ color: colors.mutedForeground, fontFamily: "Inter_600SemiBold", fontSize: 14 }}>Close</Text>
+              </Pressable>
+            </Pressable>
+          </Pressable>
+        </Modal>
+      )}
 
       {/* Student Detail Modal */}
-      <Modal visible={!!selectedStudent} animationType="slide" transparent onRequestClose={() => setSelectedStudent(null)}>
-        <View style={styles.modalOverlay}>
-          <View style={[styles.modalCard, { backgroundColor: colors.card }]}>
-            <View style={styles.modalHeader}>
-              <Text style={[styles.modalTitle, { color: colors.foreground }]}>Student Details</Text>
-              <Pressable onPress={() => setSelectedStudent(null)}>
-                <Ionicons name="close" size={22} color={colors.foreground} />
-              </Pressable>
-            </View>
-            {selectedStudent && (
-              <>
-                <View style={styles.studentDetailHeader}>
-                  <Text style={{ fontSize: 48 }}>{selectedStudent.avatar}</Text>
-                  <View style={{ flex: 1, marginLeft: 14 }}>
-                    <Text style={[styles.studentName, { color: colors.foreground, fontSize: 18 }]}>{selectedStudent.name}</Text>
-                    <Text style={[styles.studentPts, { color: colors.mutedForeground }]}>Class {selectedStudent.class} · {selectedStudent.isIslamic ? "Islamic" : "General"}</Text>
-                    <Text style={[styles.studentPts, { color: colors.accent }]}>⭐ {selectedStudent.points} points · Rank #{selectedStudent.rank}</Text>
-                  </View>
+      {selectedStudent && (
+        <Modal visible animationType="slide" transparent onRequestClose={() => setSelectedStudent(null)}>
+          <Pressable style={styles.overlay} onPress={() => setSelectedStudent(null)}>
+            <Pressable style={[styles.bottomSheet, { backgroundColor: colors.card }]} onPress={() => {}}>
+              <View style={[styles.handle, { backgroundColor: colors.border }]} />
+              <View style={styles.studentDetail}>
+                <Text style={{ fontSize: 52 }}>{selectedStudent.avatar}</Text>
+                <View>
+                  <Text style={[styles.sheetTitle, { color: colors.foreground }]}>{selectedStudent.name}</Text>
+                  <Text style={[styles.sheetSub, { color: colors.mutedForeground }]}>Grade {selectedStudent.grade} · Class {selectedStudent.class}</Text>
+                  <Text style={{ color: "#22C55E", fontFamily: "Inter_700Bold", fontSize: 18, marginTop: 4 }}>⭐ {selectedStudent.points} pts</Text>
                 </View>
-                <Text style={[styles.label, { color: colors.mutedForeground }]}>BADGES</Text>
-                {selectedStudent.badges.length === 0 ? (
-                  <Text style={[styles.noSubmissions, { color: colors.mutedForeground }]}>No badges yet</Text>
-                ) : (
-                  <View style={styles.badgeRow}>
-                    {selectedStudent.badges.map((b) => (
-                      <View key={b} style={[styles.badgeChip, { backgroundColor: colors.accent + "22" }]}>
-                        <Text style={[styles.badgeText, { color: colors.accent }]}>🏅 {b}</Text>
-                      </View>
-                    ))}
+              </View>
+              <View style={{ flexDirection: "row", gap: 10, marginTop: 16 }}>
+                {[{ label: "Rank", val: `#${selectedStudent.rank}`, color: "#A855F7" },
+                  { label: "Badges", val: selectedStudent.badges.length, color: "#F59E0B" },
+                  { label: "Type", val: selectedStudent.isIslamic ? "Islamic" : "General", color: "#6366F1" }].map((s) => (
+                  <View key={s.label} style={[styles.detailStat, { backgroundColor: s.color + "18" }]}>
+                    <Text style={[styles.detailStatVal, { color: s.color }]}>{s.val}</Text>
+                    <Text style={[styles.detailStatLabel, { color: s.color }]}>{s.label}</Text>
                   </View>
-                )}
-                <Text style={[styles.label, { color: colors.mutedForeground }]}>HOMEWORK SUBMITTED</Text>
-                <Text style={[styles.studentPts, { color: colors.foreground }]}>
-                  {homework.filter((hw) => hw.submissions.some((s) => s.studentId === selectedStudent.id)).length} of {homework.length} assignments
-                </Text>
-              </>
-            )}
-          </View>
-        </View>
+                ))}
+              </View>
+              {selectedStudent.badges.length > 0 && (
+                <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6, marginTop: 14 }}>
+                  {selectedStudent.badges.map((b) => (
+                    <View key={b} style={[styles.badgePill, { backgroundColor: "#FEF3C7" }]}>
+                      <Text style={{ fontSize: 12, color: "#92400E", fontFamily: "Inter_500Medium" }}>🏅 {b}</Text>
+                    </View>
+                  ))}
+                </View>
+              )}
+              <Pressable onPress={() => setSelectedStudent(null)} style={[styles.closeBottomBtn, { backgroundColor: colors.muted, marginTop: 20 }]}>
+                <Text style={{ color: colors.mutedForeground, fontFamily: "Inter_600SemiBold", fontSize: 14 }}>Close</Text>
+              </Pressable>
+            </Pressable>
+          </Pressable>
+        </Modal>
+      )}
+
+      {/* Profile / Settings Modal */}
+      <Modal visible={showProfile} animationType="slide" transparent onRequestClose={() => setShowProfile(false)}>
+        <Pressable style={styles.overlay} onPress={() => setShowProfile(false)}>
+          <Pressable style={[styles.bottomSheet, { backgroundColor: colors.card }]} onPress={() => {}}>
+            <View style={[styles.handle, { backgroundColor: colors.border }]} />
+            <View style={[styles.profileHero, { backgroundColor: "#F0FDF4" }]}>
+              <Text style={{ fontSize: 46 }}>{teacher?.avatar ?? "👨‍🏫"}</Text>
+              <View style={{ flex: 1 }}>
+                <Text style={[styles.sheetTitle, { color: colors.foreground }]}>{teacher?.name}</Text>
+                <Text style={[styles.sheetSub, { color: colors.mutedForeground }]}>{teacher?.subject} Teacher</Text>
+                <Text style={{ color: "#22C55E", fontFamily: "Inter_600SemiBold", fontSize: 12, marginTop: 3 }}>Class {teacher?.class}</Text>
+              </View>
+            </View>
+            <Pressable onPress={() => { setShowProfile(false); setTimeout(() => setShowChangePw(true), 300); }}
+              style={[styles.settingsRow, { borderTopColor: colors.border }]}>
+              <View style={[styles.settingsIcon, { backgroundColor: colors.muted }]}><Ionicons name="lock-closed-outline" size={18} color={colors.foreground} /></View>
+              <Text style={[styles.settingsLabel, { color: colors.foreground }]}>Change Password</Text>
+              <Ionicons name="chevron-forward" size={16} color={colors.mutedForeground} />
+            </Pressable>
+            <Pressable onPress={handleLogout} style={[styles.logoutRow, { backgroundColor: "#FEF2F2", borderRadius: 14, marginTop: 12 }]}>
+              <Ionicons name="log-out-outline" size={18} color="#EF4444" />
+              <Text style={{ color: "#EF4444", fontFamily: "Inter_600SemiBold", fontSize: 15 }}>Sign Out</Text>
+            </Pressable>
+            <Pressable onPress={() => setShowProfile(false)} style={[styles.closeBottomBtn, { backgroundColor: colors.muted, marginTop: 10 }]}>
+              <Text style={{ color: colors.mutedForeground, fontFamily: "Inter_600SemiBold", fontSize: 14 }}>Close</Text>
+            </Pressable>
+          </Pressable>
+        </Pressable>
       </Modal>
-    </ScrollView>
+
+      {/* Change Password Modal */}
+      <Modal visible={showChangePw} animationType="slide" transparent onRequestClose={() => setShowChangePw(false)}>
+        <Pressable style={styles.overlay} onPress={() => setShowChangePw(false)}>
+          <Pressable style={[styles.bottomSheet, { backgroundColor: colors.card }]} onPress={() => {}}>
+            <View style={[styles.handle, { backgroundColor: colors.border }]} />
+            <Text style={[styles.sheetTitle, { color: colors.foreground }]}>🔒 Change Password</Text>
+            <View style={{ marginTop: 16, gap: 14 }}>
+              {[
+                { label: "Current Password", val: currentPw, set: setCurrentPw },
+                { label: "New Password", val: newPw, set: setNewPw },
+                { label: "Confirm New Password", val: confirmPw, set: setConfirmPw },
+              ].map((f) => (
+                <View key={f.label}>
+                  <Text style={[styles.fieldLabel, { color: colors.mutedForeground }]}>{f.label.toUpperCase()}</Text>
+                  <TextInput secureTextEntry style={[styles.pwInput, { backgroundColor: colors.muted, color: colors.foreground, borderColor: colors.border }]}
+                    placeholder={f.label} placeholderTextColor={colors.mutedForeground} value={f.val} onChangeText={f.set} />
+                </View>
+              ))}
+            </View>
+            <Pressable onPress={handleChangePw} style={[styles.saveBtn, { backgroundColor: "#22C55E", opacity: pwLoading ? 0.7 : 1, marginTop: 20 }]}>
+              <Text style={styles.saveBtnTxt}>{pwLoading ? "Saving..." : "Save New Password"}</Text>
+            </Pressable>
+            <Pressable onPress={() => setShowChangePw(false)} style={[styles.closeBottomBtn, { backgroundColor: colors.muted, marginTop: 10 }]}>
+              <Text style={{ color: colors.mutedForeground, fontFamily: "Inter_600SemiBold", fontSize: 14 }}>Cancel</Text>
+            </Pressable>
+          </Pressable>
+        </Pressable>
+      </Modal>
+    </>
   );
 }
 
 const styles = StyleSheet.create({
-  header: { flexDirection: "row", justifyContent: "space-between", alignItems: "flex-start", marginHorizontal: 16, borderRadius: 20, padding: 20, marginBottom: 16 },
-  greeting: { color: "rgba(255,255,255,0.8)", fontSize: 13, fontFamily: "Inter_400Regular" },
-  teacherName: { color: "#fff", fontSize: 22, fontFamily: "Inter_700Bold", marginTop: 2 },
-  teacherClass: { color: "rgba(255,255,255,0.8)", fontSize: 12, fontFamily: "Inter_400Regular", marginTop: 3 },
-  headerRight: { alignItems: "center", gap: 8 },
-  teacherAvatar: { fontSize: 36 },
-  logoutBtn: { backgroundColor: "rgba(255,255,255,0.2)", borderRadius: 20, padding: 8 },
-  statsRow: { flexDirection: "row", flexWrap: "wrap", gap: 8, paddingHorizontal: 16, marginBottom: 16 },
-  statCard: { width: "47%", borderRadius: 14, padding: 14, alignItems: "center", gap: 6 },
-  statValue: { fontSize: 24, fontFamily: "Inter_700Bold" },
-  statLabel: { fontSize: 11, fontFamily: "Inter_400Regular", textAlign: "center" },
+  hero: { flexDirection: "row", alignItems: "center", marginHorizontal: 16, borderRadius: 20, padding: 20, marginBottom: 16, gap: 10 },
+  heroGreet: { color: "rgba(255,255,255,0.8)", fontSize: 14, fontFamily: "Inter_500Medium" },
+  heroName: { color: "#fff", fontSize: 22, fontFamily: "Inter_700Bold", marginTop: 2 },
+  heroMeta: { color: "rgba(255,255,255,0.7)", fontSize: 12, fontFamily: "Inter_400Regular", marginTop: 4 },
+  avatarCircle: { width: 52, height: 52, borderRadius: 26, backgroundColor: "rgba(255,255,255,0.2)", alignItems: "center", justifyContent: "center" },
+  avatarTxt: { fontSize: 28 },
+  editBadge: { position: "absolute", bottom: 0, right: 0, width: 16, height: 16, borderRadius: 8, backgroundColor: "rgba(0,0,0,0.5)", alignItems: "center", justifyContent: "center" },
+  statsRow: { flexDirection: "row", paddingHorizontal: 16, gap: 10, marginBottom: 20 },
+  statCard: { flex: 1, borderRadius: 14, padding: 12, alignItems: "center", gap: 4 },
+  statValue: { fontSize: 20, fontFamily: "Inter_700Bold" },
+  statLabel: { fontSize: 11, fontFamily: "Inter_500Medium" },
   section: { paddingHorizontal: 16, marginBottom: 20 },
   sectionHeader: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 10 },
   sectionTitle: { fontSize: 17, fontFamily: "Inter_700Bold" },
   seeAll: { fontSize: 13, fontFamily: "Inter_600SemiBold" },
-  classCard: { flexDirection: "row", alignItems: "center", borderRadius: 12, padding: 12, marginBottom: 8, shadowColor: "#000", shadowOpacity: 0.04, shadowRadius: 6, elevation: 1 },
-  classColor: { width: 10, height: 10, borderRadius: 5, marginRight: 12 },
-  classSubject: { fontSize: 14, fontFamily: "Inter_600SemiBold" },
-  classMeta: { fontSize: 12, fontFamily: "Inter_400Regular", marginTop: 2 },
-  actionsGrid: { flexDirection: "row", flexWrap: "wrap", gap: 10 },
-  actionBtn: { width: "47%", borderRadius: 16, padding: 16, alignItems: "center", gap: 8 },
-  actionLabel: { fontSize: 12, fontFamily: "Inter_600SemiBold", textAlign: "center" },
-  submissionCard: { flexDirection: "row", alignItems: "center", borderRadius: 12, padding: 12, marginBottom: 8 },
-  submissionTitle: { fontSize: 14, fontFamily: "Inter_600SemiBold" },
-  submissionMeta: { fontSize: 12, fontFamily: "Inter_400Regular", marginTop: 2 },
-  reviewBadge: { flexDirection: "row", alignItems: "center", gap: 4, borderRadius: 20, paddingHorizontal: 10, paddingVertical: 5 },
-  reviewText: { fontSize: 11, fontFamily: "Inter_700Bold" },
-  noSubmissions: { fontSize: 14, fontFamily: "Inter_400Regular", textAlign: "center", paddingVertical: 12 },
-  studentRow: { flexDirection: "row", alignItems: "center", borderRadius: 12, padding: 10, marginBottom: 8 },
-  studentRank: { fontSize: 20, width: 32 },
-  studentAvatar: { fontSize: 28, marginHorizontal: 8 },
+  empty: { fontSize: 14, fontFamily: "Inter_400Regular", textAlign: "center", paddingVertical: 12 },
+  ttCard: { flexDirection: "row", alignItems: "center", borderRadius: 12, padding: 12, marginBottom: 8, shadowColor: "#000", shadowOpacity: 0.04, shadowRadius: 4, elevation: 1 },
+  ttDot: { width: 10, height: 10, borderRadius: 5, marginRight: 12 },
+  ttSubject: { fontSize: 14, fontFamily: "Inter_600SemiBold" },
+  ttMeta: { fontSize: 12, fontFamily: "Inter_400Regular", marginTop: 2 },
+  hwCard: { flexDirection: "row", alignItems: "center", borderRadius: 14, padding: 14, marginBottom: 10, gap: 10 },
+  hwTitle: { fontSize: 14, fontFamily: "Inter_600SemiBold", marginBottom: 3 },
+  hwMeta: { fontSize: 12, fontFamily: "Inter_400Regular" },
+  reviewBtn: { borderRadius: 10, paddingHorizontal: 14, paddingVertical: 8 },
+  reviewBtnTxt: { color: "#fff", fontSize: 12, fontFamily: "Inter_700Bold" },
+  studentRow: { flexDirection: "row", alignItems: "center", borderRadius: 14, padding: 14, marginBottom: 8, gap: 10 },
+  rankMedal: { fontSize: 18, width: 32, textAlign: "center" },
+  studentAvatar: { fontSize: 26 },
   studentName: { fontSize: 14, fontFamily: "Inter_600SemiBold" },
-  studentPts: { fontSize: 12, fontFamily: "Inter_400Regular", marginTop: 2 },
-  modalOverlay: { flex: 1, backgroundColor: "rgba(0,0,0,0.4)", justifyContent: "flex-end" },
-  modalCard: { borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 24, paddingBottom: 40, maxHeight: "80%" },
-  modalHeader: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 12 },
-  modalTitle: { fontSize: 20, fontFamily: "Inter_700Bold" },
-  modalSub: { fontSize: 13, fontFamily: "Inter_400Regular", marginBottom: 14 },
-  subRow: { flexDirection: "row", alignItems: "flex-start", borderRadius: 12, padding: 12, marginBottom: 8 },
+  studentMeta: { fontSize: 12, fontFamily: "Inter_400Regular", marginTop: 2 },
+  studentPoints: { fontSize: 14, fontFamily: "Inter_700Bold" },
+  quickGrid: { flexDirection: "row", flexWrap: "wrap", gap: 10 },
+  quickBtn: { width: "47%", borderRadius: 16, padding: 16, alignItems: "center", gap: 8 },
+  quickLabel: { fontSize: 12, fontFamily: "Inter_600SemiBold", textAlign: "center" },
+  // Modals
+  overlay: { flex: 1, backgroundColor: "rgba(0,0,0,0.45)", justifyContent: "flex-end" },
+  handle: { width: 44, height: 5, borderRadius: 3, alignSelf: "center", marginBottom: 14 },
+  bottomSheet: { borderTopLeftRadius: 28, borderTopRightRadius: 28, padding: 24, paddingBottom: 40, maxHeight: "85%" },
+  sheetTitle: { fontSize: 19, fontFamily: "Inter_700Bold" },
+  sheetSub: { fontSize: 13, fontFamily: "Inter_400Regular", marginTop: 4 },
+  subRow: { flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 12, borderBottomWidth: 1 },
+  subAvatar: { width: 36, height: 36, borderRadius: 18, backgroundColor: "#EEF2FF", alignItems: "center", justifyContent: "center" },
   subName: { fontSize: 14, fontFamily: "Inter_600SemiBold" },
-  subNote: { fontSize: 12, fontFamily: "Inter_400Regular", marginTop: 2 },
-  subTime: { fontSize: 11, fontFamily: "Inter_400Regular", marginTop: 2 },
-  studentDetailHeader: { flexDirection: "row", alignItems: "center", marginBottom: 16 },
-  label: { fontSize: 11, fontFamily: "Inter_700Bold", letterSpacing: 0.5, marginTop: 12, marginBottom: 8 },
-  badgeRow: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
-  badgeChip: { borderRadius: 20, paddingHorizontal: 12, paddingVertical: 6 },
-  badgeText: { fontSize: 12, fontFamily: "Inter_600SemiBold" },
+  subNote: { fontSize: 12, fontFamily: "Inter_400Regular", marginTop: 2, fontStyle: "italic" },
+  closeBottomBtn: { paddingVertical: 14, alignItems: "center", borderRadius: 14 },
+  studentDetail: { flexDirection: "row", alignItems: "center", gap: 16 },
+  detailStat: { flex: 1, borderRadius: 12, padding: 12, alignItems: "center" },
+  detailStatVal: { fontSize: 17, fontFamily: "Inter_700Bold" },
+  detailStatLabel: { fontSize: 11, fontFamily: "Inter_500Medium", marginTop: 2 },
+  badgePill: { borderRadius: 20, paddingHorizontal: 10, paddingVertical: 5 },
+  profileHero: { flexDirection: "row", alignItems: "center", gap: 14, padding: 14, borderRadius: 16, marginBottom: 4 },
+  settingsRow: { flexDirection: "row", alignItems: "center", gap: 14, paddingVertical: 16, borderTopWidth: 1 },
+  settingsIcon: { width: 38, height: 38, borderRadius: 12, alignItems: "center", justifyContent: "center" },
+  settingsLabel: { flex: 1, fontSize: 15, fontFamily: "Inter_500Medium" },
+  logoutRow: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 10, paddingVertical: 15 },
+  fieldLabel: { fontSize: 11, fontFamily: "Inter_600SemiBold", marginBottom: 6, letterSpacing: 0.5 },
+  pwInput: { borderRadius: 14, paddingHorizontal: 16, paddingVertical: 13, fontSize: 15, fontFamily: "Inter_400Regular", borderWidth: 1 },
+  saveBtn: { borderRadius: 14, paddingVertical: 15, alignItems: "center" },
+  saveBtnTxt: { color: "#fff", fontSize: 15, fontFamily: "Inter_700Bold" },
 });

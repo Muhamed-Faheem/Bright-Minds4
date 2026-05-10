@@ -5,6 +5,21 @@ import {
   SEED_AI_LEARNING, SEED_CHALLENGES, SEED_HOMEWORK, SEED_QUIZZES,
   SEED_STUDENTS, SEED_TEACHERS, SEED_TIMETABLE, AILearningCard, TimetableEntry, WeeklyPlan,
 } from "@/data/seedData";
+import { SEED_AI_LESSONS, AILesson } from "@/data/aiLessons";
+
+export interface QuizResult {
+  quizId: string;
+  studentId: string;
+  score: number;
+  total: number;
+  completedAt: string;
+}
+
+interface CompletedLesson {
+  lessonId: string;
+  completedAt: string;
+  xp: number;
+}
 
 interface DataContextType {
   quizzes: Quiz[];
@@ -12,11 +27,15 @@ interface DataContextType {
   timetable: TimetableEntry[];
   challenges: DailyChallenge[];
   aiCards: AILearningCard[];
+  aiLessons: AILesson[];
   weeklyPlans: WeeklyPlan[];
   students: Student[];
   teachers: Teacher[];
   registrations: RegistrationRequest[];
   leaderboard: Student[];
+  completedLessons: string[];
+  lessonStreak: number;
+  quizResults: QuizResult[];
   addHomework: (hw: Homework) => void;
   removeHomework: (id: string) => void;
   addQuiz: (quiz: Quiz) => void;
@@ -35,6 +54,9 @@ interface DataContextType {
   addRegistration: (req: RegistrationRequest) => void;
   approveRegistration: (id: string) => void;
   rejectRegistration: (id: string) => void;
+  addCompletedLesson: (lessonId: string, xp: number) => void;
+  addQuizResult: (result: QuizResult) => void;
+  getWeakSubject: (studentId: string) => string;
 }
 
 const DataContext = createContext<DataContextType | null>(null);
@@ -47,6 +69,9 @@ const KEYS = {
   students: "@bm_students",
   teachers: "@bm_teachers",
   registrations: "@bm_registrations",
+  completedLessons: "@bm_completed_lessons",
+  lessonStreak: "@bm_lesson_streak",
+  quizResults: "@bm_quiz_results",
 };
 
 export function DataProvider({ children }: { children: React.ReactNode }) {
@@ -57,19 +82,15 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
   const [students, setStudents] = useState<Student[]>(SEED_STUDENTS);
   const [teachers, setTeachers] = useState<Teacher[]>(SEED_TEACHERS);
   const [registrations, setRegistrations] = useState<RegistrationRequest[]>([]);
+  const [completedLessons, setCompletedLessons] = useState<string[]>([]);
+  const [lessonStreak, setLessonStreak] = useState(0);
+  const [quizResults, setQuizResults] = useState<QuizResult[]>([]);
 
   useEffect(() => {
     const load = async () => {
       try {
-        const [qRaw, hwRaw, ttRaw, wpRaw, stRaw, tcRaw, regRaw] = await Promise.all([
-          AsyncStorage.getItem(KEYS.quizzes),
-          AsyncStorage.getItem(KEYS.homework),
-          AsyncStorage.getItem(KEYS.timetable),
-          AsyncStorage.getItem(KEYS.weeklyPlans),
-          AsyncStorage.getItem(KEYS.students),
-          AsyncStorage.getItem(KEYS.teachers),
-          AsyncStorage.getItem(KEYS.registrations),
-        ]);
+        const vals = await Promise.all(Object.values(KEYS).map((k) => AsyncStorage.getItem(k)));
+        const [qRaw, hwRaw, ttRaw, wpRaw, stRaw, tcRaw, regRaw, clRaw, lsRaw, qrRaw] = vals;
         if (qRaw) setQuizzes(JSON.parse(qRaw));
         if (hwRaw) setHomework(JSON.parse(hwRaw));
         if (ttRaw) setTimetable(JSON.parse(ttRaw));
@@ -77,6 +98,12 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
         if (stRaw) setStudents(JSON.parse(stRaw));
         if (tcRaw) setTeachers(JSON.parse(tcRaw));
         if (regRaw) setRegistrations(JSON.parse(regRaw));
+        if (clRaw) {
+          const cls: CompletedLesson[] = JSON.parse(clRaw);
+          setCompletedLessons(cls.map((c) => c.lessonId));
+        }
+        if (lsRaw) setLessonStreak(JSON.parse(lsRaw));
+        if (qrRaw) setQuizResults(JSON.parse(qrRaw));
       } catch (_) {}
     };
     load();
@@ -89,79 +116,61 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
   const addHomework = useCallback((hw: Homework) => {
     setHomework((prev) => { const u = [hw, ...prev]; persist(KEYS.homework, u); return u; });
   }, []);
-
   const removeHomework = useCallback((id: string) => {
     setHomework((prev) => { const u = prev.filter((h) => h.id !== id); persist(KEYS.homework, u); return u; });
   }, []);
-
   const addQuiz = useCallback((quiz: Quiz) => {
     setQuizzes((prev) => { const u = [quiz, ...prev]; persist(KEYS.quizzes, u); return u; });
   }, []);
-
   const removeQuiz = useCallback((id: string) => {
     setQuizzes((prev) => { const u = prev.filter((q) => q.id !== id); persist(KEYS.quizzes, u); return u; });
   }, []);
-
   const updateQuiz = useCallback((quiz: Quiz) => {
     setQuizzes((prev) => { const u = prev.map((q) => q.id === quiz.id ? quiz : q); persist(KEYS.quizzes, u); return u; });
   }, []);
-
   const submitHomework = useCallback((homeworkId: string, studentId: string, studentName: string, note: string) => {
     setHomework((prev) => {
       const updated = prev.map((hw) => {
-        if (hw.id !== homeworkId) return hw;
-        if (hw.submissions.some((s) => s.studentId === studentId)) return hw;
+        if (hw.id !== homeworkId || hw.submissions.some((s) => s.studentId === studentId)) return hw;
         return { ...hw, submissions: [...hw.submissions, { studentId, studentName, submittedAt: new Date().toISOString(), note, completed: true }] };
       });
       persist(KEYS.homework, updated);
       return updated;
     });
   }, []);
-
   const addWeeklyPlan = useCallback((plan: WeeklyPlan) => {
     setWeeklyPlans((prev) => { const u = [plan, ...prev]; persist(KEYS.weeklyPlans, u); return u; });
   }, []);
-
   const updateTimetable = useCallback((entries: TimetableEntry[]) => {
-    setTimetable(entries);
-    persist(KEYS.timetable, entries);
+    setTimetable(entries); persist(KEYS.timetable, entries);
   }, []);
-
   const getTodayTimetable = useCallback(() => {
     const days = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
     const today = days[new Date().getDay()];
     const todayEntries = timetable.filter((t) => t.day === today);
     return todayEntries.length > 0 ? todayEntries : timetable.filter((t) => t.day === "Monday");
   }, [timetable]);
-
   const addStudent = useCallback((student: Student) => {
     setStudents((prev) => { const u = [...prev, student]; persist(KEYS.students, u); return u; });
   }, []);
-
   const removeStudent = useCallback((id: string) => {
     setStudents((prev) => { const u = prev.filter((s) => s.id !== id); persist(KEYS.students, u); return u; });
   }, []);
-
   const updateStudent = useCallback((student: Student) => {
     setStudents((prev) => { const u = prev.map((s) => s.id === student.id ? student : s); persist(KEYS.students, u); return u; });
   }, []);
-
   const addTeacher = useCallback((teacher: Teacher) => {
     setTeachers((prev) => { const u = [...prev, teacher]; persist(KEYS.teachers, u); return u; });
   }, []);
-
   const removeTeacher = useCallback((id: string) => {
     setTeachers((prev) => { const u = prev.filter((t) => t.id !== id); persist(KEYS.teachers, u); return u; });
   }, []);
-
   const updateTeacher = useCallback((teacher: Teacher) => {
     setTeachers((prev) => { const u = prev.map((t) => t.id === teacher.id ? teacher : t); persist(KEYS.teachers, u); return u; });
   }, []);
-
   const addRegistration = useCallback((req: RegistrationRequest) => {
     setRegistrations((prev) => { const u = [req, ...prev]; persist(KEYS.registrations, u); return u; });
   }, []);
-
   const approveRegistration = useCallback((id: string) => {
     setRegistrations((prev) => {
       const req = prev.find((r) => r.id === id);
@@ -172,11 +181,10 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
         const newStudent: Student = {
           id: `s_${id}`, name: req.name, username: req.username, password: req.password,
           role: "student", grade: req.grade ?? "4", class: req.class ?? "4S",
-          isIslamic: req.isIslamic ?? false, points: 0, avatar: "🧑",
-          badges: [], rank: 99, approved: true,
+          isIslamic: req.isIslamic ?? false, points: 0, avatar: "🧑", badges: [], rank: 99, approved: true,
         };
         setStudents((sPrev) => { const u = [...sPrev, newStudent]; persist(KEYS.students, u); return u; });
-      } else if (req.role === "teacher") {
+      } else {
         const newTeacher: Teacher = {
           id: `t_${id}`, name: req.name, username: req.username, password: req.password,
           role: "teacher", subject: req.subject ?? "Mathematics", class: req.class ?? "4S",
@@ -187,26 +195,55 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
       return updated;
     });
   }, []);
-
   const rejectRegistration = useCallback((id: string) => {
-    setRegistrations((prev) => {
-      const u = prev.map((r) => r.id === id ? { ...r, status: "rejected" as const } : r);
-      persist(KEYS.registrations, u);
-      return u;
+    setRegistrations((prev) => { const u = prev.map((r) => r.id === id ? { ...r, status: "rejected" as const } : r); persist(KEYS.registrations, u); return u; });
+  }, []);
+
+  const addCompletedLesson = useCallback((lessonId: string, xp: number) => {
+    setCompletedLessons((prev) => {
+      if (prev.includes(lessonId)) return prev;
+      const updated = [...prev, lessonId];
+      const clData: CompletedLesson[] = updated.map((id) => ({ lessonId: id, completedAt: new Date().toISOString(), xp }));
+      persist(KEYS.completedLessons, clData);
+      return updated;
+    });
+    setLessonStreak((prev) => {
+      const newStreak = prev + 1;
+      persist(KEYS.lessonStreak, newStreak);
+      return newStreak;
     });
   }, []);
+
+  const addQuizResult = useCallback((result: QuizResult) => {
+    setQuizResults((prev) => { const u = [...prev, result]; persist(KEYS.quizResults, u); return u; });
+  }, []);
+
+  const getWeakSubject = useCallback((studentId: string) => {
+    const subjects = ["Mathematics", "Science", "English", "GK"];
+    const scores = subjects.map((sub) => {
+      const results = quizResults.filter((r) => r.studentId === studentId);
+      const subResults = results.filter((r) => quizzes.find((q) => q.id === r.quizId)?.subject === sub);
+      if (subResults.length === 0) return { subject: sub, avg: 0 };
+      const avg = subResults.reduce((a, b) => a + (b.score / b.total), 0) / subResults.length;
+      return { subject: sub, avg };
+    });
+    const weakest = scores.sort((a, b) => a.avg - b.avg)[0];
+    return weakest?.subject ?? "Mathematics";
+  }, [quizResults, quizzes]);
 
   const leaderboard = [...students].sort((a, b) => b.points - a.points).map((s, i) => ({ ...s, rank: i + 1 }));
 
   return (
     <DataContext.Provider value={{
       quizzes, homework, timetable, challenges: SEED_CHALLENGES, aiCards: SEED_AI_LEARNING,
-      weeklyPlans, students, teachers, registrations, leaderboard,
+      aiLessons: SEED_AI_LESSONS, weeklyPlans, students, teachers, registrations, leaderboard,
+      completedLessons, lessonStreak, quizResults,
       addHomework, removeHomework, addQuiz, removeQuiz, updateQuiz, submitHomework,
       addWeeklyPlan, updateTimetable, getTodayTimetable,
       addStudent, removeStudent, updateStudent,
       addTeacher, removeTeacher, updateTeacher,
       addRegistration, approveRegistration, rejectRegistration,
+      addCompletedLesson, addQuizResult, getWeakSubject,
     }}>
       {children}
     </DataContext.Provider>

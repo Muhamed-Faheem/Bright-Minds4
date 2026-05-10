@@ -10,11 +10,12 @@ interface AuthContextType {
   updatePoints: (points: number) => void;
   updateAvatar: (avatar: string) => void;
   updateProfile: (updates: Partial<AppUser>) => void;
+  changePassword: (currentPw: string, newPw: string) => Promise<{ success: boolean; message: string }>;
 }
 
 const AuthContext = createContext<AuthContextType | null>(null);
 const STORAGE_KEY = "@bright_minds_user";
-const EXTRA_USERS_KEY = "@bm_students";
+const EXTRA_STUDENTS_KEY = "@bm_students";
 const EXTRA_TEACHERS_KEY = "@bm_teachers";
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
@@ -32,20 +33,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     const lower = username.toLowerCase().trim();
     const allSeed = [...SEED_STUDENTS, ...SEED_TEACHERS, ...SEED_PARENTS, ...SEED_ADMINS];
     let found: AppUser | undefined = allSeed.find((u) => u.username.toLowerCase() === lower && u.password === password);
-
     if (!found) {
       try {
         const [stRaw, tcRaw] = await Promise.all([
-          AsyncStorage.getItem(EXTRA_USERS_KEY),
+          AsyncStorage.getItem(EXTRA_STUDENTS_KEY),
           AsyncStorage.getItem(EXTRA_TEACHERS_KEY),
         ]);
-        const extraStudents = stRaw ? JSON.parse(stRaw) : [];
-        const extraTeachers = tcRaw ? JSON.parse(tcRaw) : [];
-        const extraUsers = [...extraStudents, ...extraTeachers];
-        found = extraUsers.find((u: AppUser) => u.username.toLowerCase() === lower && u.password === password);
+        const extras = [...(stRaw ? JSON.parse(stRaw) : []), ...(tcRaw ? JSON.parse(tcRaw) : [])];
+        found = extras.find((u: AppUser) => u.username.toLowerCase() === lower && u.password === password);
       } catch (_) {}
     }
-
     if (!found) return { success: false, message: "Invalid username or password." };
     setUser(found);
     await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(found));
@@ -84,8 +81,41 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     });
   }, []);
 
+  const changePassword = useCallback(async (currentPw: string, newPw: string) => {
+    if (!user) return { success: false, message: "Not logged in." };
+    if (user.password !== currentPw) return { success: false, message: "Current password is incorrect." };
+    if (newPw.length < 6) return { success: false, message: "New password must be at least 6 characters." };
+    const updated = { ...user, password: newPw } as AppUser;
+
+    // Update in AsyncStorage user session
+    await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(updated));
+
+    // Also update in the dynamic stores if this is a dynamic user
+    if (user.role === "student") {
+      try {
+        const raw = await AsyncStorage.getItem(EXTRA_STUDENTS_KEY);
+        if (raw) {
+          const arr = JSON.parse(raw);
+          const updArr = arr.map((s: AppUser) => s.username === user.username ? { ...s, password: newPw } : s);
+          await AsyncStorage.setItem(EXTRA_STUDENTS_KEY, JSON.stringify(updArr));
+        }
+      } catch (_) {}
+    } else if (user.role === "teacher") {
+      try {
+        const raw = await AsyncStorage.getItem(EXTRA_TEACHERS_KEY);
+        if (raw) {
+          const arr = JSON.parse(raw);
+          const updArr = arr.map((t: AppUser) => t.username === user.username ? { ...t, password: newPw } : t);
+          await AsyncStorage.setItem(EXTRA_TEACHERS_KEY, JSON.stringify(updArr));
+        }
+      } catch (_) {}
+    }
+    setUser(updated);
+    return { success: true, message: "Password changed successfully!" };
+  }, [user]);
+
   return (
-    <AuthContext.Provider value={{ user, isLoading, login, logout, updatePoints, updateAvatar, updateProfile }}>
+    <AuthContext.Provider value={{ user, isLoading, login, logout, updatePoints, updateAvatar, updateProfile, changePassword }}>
       {children}
     </AuthContext.Provider>
   );
