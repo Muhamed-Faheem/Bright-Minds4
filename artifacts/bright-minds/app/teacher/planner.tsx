@@ -147,65 +147,62 @@ export default function PlannerScreen() {
       </ScrollView>
 
       {/* Create Modal */}
-      <Modal visible={showForm} animationType="slide" transparent>
-        <View style={styles.modalOverlay}>
-          <ScrollView>
-            <View style={[styles.modalCard, { backgroundColor: colors.card }]}>
-              <View style={styles.modalHeader}>
-                <Text style={[styles.modalTitle, { color: colors.foreground }]}>Add Lesson Plan</Text>
-                <Pressable onPress={() => setShowForm(false)}>
-                  <Ionicons name="close" size={22} color={colors.foreground} />
+      <Modal visible={showForm} animationType="slide" transparent onRequestClose={() => setShowForm(false)}>
+        <Pressable style={styles.overlay} onPress={() => setShowForm(false)}>
+          <Pressable style={[styles.modalCard, { backgroundColor: colors.card }]} onPress={() => {}}>
+            <View style={[styles.handle, { backgroundColor: colors.border }]} />
+            <Text style={[styles.modalTitle, { color: colors.foreground }]}>Add Lesson Plan</Text>
+
+            <Text style={[styles.label, { color: colors.mutedForeground }]}>DAY</Text>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+              {DAYS.map((d, i) => (
+                <Pressable
+                  key={d}
+                  onPress={() => setPlanDay(d)}
+                  style={[styles.chip, { backgroundColor: planDay === d ? DAY_COLORS[i] : colors.muted }]}
+                >
+                  <Text style={[styles.chipText, { color: planDay === d ? "#fff" : colors.mutedForeground }]}>{d}</Text>
                 </Pressable>
-              </View>
+              ))}
+            </ScrollView>
 
-              <Text style={[styles.label, { color: colors.mutedForeground }]}>DAY</Text>
-              <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-                {DAYS.map((d, i) => (
-                  <Pressable
-                    key={d}
-                    onPress={() => setPlanDay(d)}
-                    style={[styles.chip, { backgroundColor: planDay === d ? DAY_COLORS[i] : colors.muted }]}
-                  >
-                    <Text style={[styles.chipText, { color: planDay === d ? "#fff" : colors.mutedForeground }]}>{d}</Text>
-                  </Pressable>
-                ))}
-              </ScrollView>
+            <Text style={[styles.label, { color: colors.mutedForeground }]}>LESSON TOPIC</Text>
+            <TextInput
+              style={[styles.input, { backgroundColor: colors.muted, color: colors.foreground, borderColor: colors.border }]}
+              placeholder="What will you teach?"
+              placeholderTextColor={colors.mutedForeground}
+              value={topic}
+              onChangeText={setTopic}
+            />
 
-              <Text style={[styles.label, { color: colors.mutedForeground }]}>LESSON TOPIC</Text>
-              <TextInput
-                style={[styles.input, { backgroundColor: colors.muted, color: colors.foreground, borderColor: colors.border }]}
-                placeholder="What will you teach?"
-                placeholderTextColor={colors.mutedForeground}
-                value={topic}
-                onChangeText={setTopic}
-              />
+            <Text style={[styles.label, { color: colors.mutedForeground }]}>LEARNING OBJECTIVES</Text>
+            <TextInput
+              style={[styles.input, styles.multiline, { backgroundColor: colors.muted, color: colors.foreground, borderColor: colors.border }]}
+              placeholder="What should students learn?"
+              placeholderTextColor={colors.mutedForeground}
+              value={objectives}
+              onChangeText={setObjectives}
+              multiline
+              numberOfLines={3}
+            />
 
-              <Text style={[styles.label, { color: colors.mutedForeground }]}>LEARNING OBJECTIVES</Text>
-              <TextInput
-                style={[styles.input, styles.multiline, { backgroundColor: colors.muted, color: colors.foreground, borderColor: colors.border }]}
-                placeholder="What should students learn?"
-                placeholderTextColor={colors.mutedForeground}
-                value={objectives}
-                onChangeText={setObjectives}
-                multiline
-                numberOfLines={3}
-              />
+            <Text style={[styles.label, { color: colors.mutedForeground }]}>REMINDERS</Text>
+            <TextInput
+              style={[styles.input, { backgroundColor: colors.muted, color: colors.foreground, borderColor: colors.border }]}
+              placeholder="Any reminders or notes?"
+              placeholderTextColor={colors.mutedForeground}
+              value={reminders}
+              onChangeText={setReminders}
+            />
 
-              <Text style={[styles.label, { color: colors.mutedForeground }]}>REMINDERS</Text>
-              <TextInput
-                style={[styles.input, { backgroundColor: colors.muted, color: colors.foreground, borderColor: colors.border }]}
-                placeholder="Any reminders or notes?"
-                placeholderTextColor={colors.mutedForeground}
-                value={reminders}
-                onChangeText={setReminders}
-              />
-
-              <Pressable onPress={handleCreate} style={[styles.createBtn, { backgroundColor: colors.orange }]}>
-                <Text style={styles.createBtnText}>Save Plan</Text>
-              </Pressable>
-            </View>
-          </ScrollView>
-        </View>
+            <Pressable onPress={handleCreate} style={[styles.createBtn, { backgroundColor: colors.orange }]}>
+              <Text style={styles.createBtnText}>Save Plan</Text>
+            </Pressable>
+            <Pressable onPress={() => setShowForm(false)} style={[styles.cancelBtn, { backgroundColor: colors.muted }]}>
+              <Text style={{ color: colors.mutedForeground, fontFamily: "Inter_600SemiBold", fontSize: 14 }}>Cancel</Text>
+            </Pressable>
+          </Pressable>
+        </Pressable>
       </Modal>
     </View>
   );
@@ -234,10 +231,11 @@ const styles = StyleSheet.create({
   planSection: { flexDirection: "row", alignItems: "flex-start", flexWrap: "wrap", gap: 4, marginBottom: 6 },
   planSectionTitle: { fontSize: 12, fontFamily: "Inter_700Bold" },
   planContent: { fontSize: 13, fontFamily: "Inter_400Regular", flex: 1 },
-  modalOverlay: { flex: 1, backgroundColor: "rgba(0,0,0,0.4)", justifyContent: "flex-end" },
+  overlay: { flex: 1, backgroundColor: "rgba(0,0,0,0.45)", justifyContent: "flex-end" },
+  handle: { width: 44, height: 5, borderRadius: 3, alignSelf: "center", marginBottom: 16 },
   modalCard: { borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 24, paddingBottom: 40 },
-  modalHeader: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 16 },
-  modalTitle: { fontSize: 20, fontFamily: "Inter_700Bold" },
+  modalTitle: { fontSize: 20, fontFamily: "Inter_700Bold", marginBottom: 4 },
+  cancelBtn: { borderRadius: 14, paddingVertical: 14, alignItems: "center", marginTop: 10 },
   label: { fontSize: 11, fontFamily: "Inter_700Bold", marginBottom: 6, marginTop: 12, letterSpacing: 0.5 },
   chip: { borderRadius: 20, paddingHorizontal: 14, paddingVertical: 8, marginRight: 8 },
   chipText: { fontSize: 12, fontFamily: "Inter_600SemiBold" },

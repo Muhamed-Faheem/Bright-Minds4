@@ -109,38 +109,37 @@ export default function TeacherTimetableScreen() {
 
       {/* Add/Edit Modal */}
       <Modal visible={showForm} animationType="slide" transparent onRequestClose={() => setShowForm(false)}>
-        <View style={styles.modalOverlay}>
-          <ScrollView keyboardShouldPersistTaps="handled">
-            <View style={[styles.modalCard, { backgroundColor: colors.card }]}>
-              <View style={styles.modalHeader}>
-                <Text style={[styles.modalTitle, { color: colors.foreground }]}>{editEntry ? "Edit Class" : `Add Class — ${activeDay}`}</Text>
-                <Pressable onPress={() => setShowForm(false)}><Ionicons name="close" size={22} color={colors.foreground} /></Pressable>
-              </View>
+        <Pressable style={styles.overlay} onPress={() => setShowForm(false)}>
+          <Pressable style={[styles.modalCard, { backgroundColor: colors.card }]} onPress={() => {}}>
+            <View style={[styles.handle, { backgroundColor: colors.border }]} />
+            <Text style={[styles.modalTitle, { color: colors.foreground }]}>{editEntry ? "Edit Class" : `Add Class — ${activeDay}`}</Text>
 
-              <Text style={[styles.label, { color: colors.mutedForeground }]}>SUBJECT</Text>
-              <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-                {SUBJECTS.map((s) => (
-                  <Pressable key={s} onPress={() => setSubject(s)} style={[styles.chip, { backgroundColor: subject === s ? SUBJECT_COLORS[s] ?? colors.primary : colors.muted }]}>
-                    <Text style={[styles.chipText, { color: subject === s ? "#fff" : colors.mutedForeground }]}>{s}</Text>
-                  </Pressable>
-                ))}
-              </ScrollView>
+            <Text style={[styles.label, { color: colors.mutedForeground }]}>SUBJECT</Text>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+              {SUBJECTS.map((s) => (
+                <Pressable key={s} onPress={() => setSubject(s)} style={[styles.chip, { backgroundColor: subject === s ? SUBJECT_COLORS[s] ?? colors.primary : colors.muted }]}>
+                  <Text style={[styles.chipText, { color: subject === s ? "#fff" : colors.mutedForeground }]}>{s}</Text>
+                </Pressable>
+              ))}
+            </ScrollView>
 
-              <Text style={[styles.label, { color: colors.mutedForeground }]}>TIME (e.g. 8:00 - 8:45)</Text>
-              <TextInput style={[styles.input, { backgroundColor: colors.muted, color: colors.foreground, borderColor: colors.border }]} placeholder="8:00 - 8:45" placeholderTextColor={colors.mutedForeground} value={time} onChangeText={setTime} />
+            <Text style={[styles.label, { color: colors.mutedForeground }]}>TIME (e.g. 8:00 - 8:45)</Text>
+            <TextInput style={[styles.input, { backgroundColor: colors.muted, color: colors.foreground, borderColor: colors.border }]} placeholder="8:00 - 8:45" placeholderTextColor={colors.mutedForeground} value={time} onChangeText={setTime} />
 
-              <Text style={[styles.label, { color: colors.mutedForeground }]}>TEACHER NAME</Text>
-              <TextInput style={[styles.input, { backgroundColor: colors.muted, color: colors.foreground, borderColor: colors.border }]} placeholder="Mr./Ms. Name" placeholderTextColor={colors.mutedForeground} value={teacher} onChangeText={setTeacher} />
+            <Text style={[styles.label, { color: colors.mutedForeground }]}>TEACHER NAME</Text>
+            <TextInput style={[styles.input, { backgroundColor: colors.muted, color: colors.foreground, borderColor: colors.border }]} placeholder="Mr./Ms. Name" placeholderTextColor={colors.mutedForeground} value={teacher} onChangeText={setTeacher} />
 
-              <Text style={[styles.label, { color: colors.mutedForeground }]}>ROOM</Text>
-              <TextInput style={[styles.input, { backgroundColor: colors.muted, color: colors.foreground, borderColor: colors.border }]} placeholder="Room 101" placeholderTextColor={colors.mutedForeground} value={room} onChangeText={setRoom} />
+            <Text style={[styles.label, { color: colors.mutedForeground }]}>ROOM</Text>
+            <TextInput style={[styles.input, { backgroundColor: colors.muted, color: colors.foreground, borderColor: colors.border }]} placeholder="Room 101" placeholderTextColor={colors.mutedForeground} value={room} onChangeText={setRoom} />
 
-              <Pressable onPress={handleSave} style={[styles.createBtn, { backgroundColor: colors.sky }]}>
-                <Text style={styles.createBtnText}>{editEntry ? "Save Changes" : "Add to Timetable"}</Text>
-              </Pressable>
-            </View>
-          </ScrollView>
-        </View>
+            <Pressable onPress={handleSave} style={[styles.createBtn, { backgroundColor: colors.sky }]}>
+              <Text style={styles.createBtnText}>{editEntry ? "Save Changes" : "Add to Timetable"}</Text>
+            </Pressable>
+            <Pressable onPress={() => setShowForm(false)} style={[styles.cancelBtn, { backgroundColor: colors.muted }]}>
+              <Text style={{ color: colors.mutedForeground, fontFamily: "Inter_600SemiBold", fontSize: 14 }}>Cancel</Text>
+            </Pressable>
+          </Pressable>
+        </Pressable>
       </Modal>
     </View>
   );
@@ -161,10 +160,11 @@ const styles = StyleSheet.create({
   entrySubject: { fontSize: 15, fontFamily: "Inter_700Bold" },
   entryMeta: { fontSize: 12, fontFamily: "Inter_400Regular", marginTop: 3 },
   iconBtn: { width: 34, height: 34, borderRadius: 17, alignItems: "center", justifyContent: "center" },
-  modalOverlay: { flex: 1, backgroundColor: "rgba(0,0,0,0.4)", justifyContent: "flex-end" },
+  overlay: { flex: 1, backgroundColor: "rgba(0,0,0,0.45)", justifyContent: "flex-end" },
+  handle: { width: 44, height: 5, borderRadius: 3, alignSelf: "center", marginBottom: 16 },
   modalCard: { borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 24, paddingBottom: 40 },
-  modalHeader: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 16 },
-  modalTitle: { fontSize: 18, fontFamily: "Inter_700Bold" },
+  modalTitle: { fontSize: 18, fontFamily: "Inter_700Bold", marginBottom: 4 },
+  cancelBtn: { borderRadius: 14, paddingVertical: 14, alignItems: "center", marginTop: 10 },
   label: { fontSize: 11, fontFamily: "Inter_700Bold", marginBottom: 6, marginTop: 12, letterSpacing: 0.5 },
   chip: { borderRadius: 20, paddingHorizontal: 14, paddingVertical: 8, marginRight: 8 },
   chipText: { fontSize: 12, fontFamily: "Inter_600SemiBold" },

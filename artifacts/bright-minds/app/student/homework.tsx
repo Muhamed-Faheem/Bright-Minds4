@@ -3,7 +3,7 @@ import * as Haptics from "expo-haptics";
 import React, { useState } from "react";
 import {
   Alert, FlatList, Keyboard, KeyboardAvoidingView, Modal, Platform,
-  Pressable, StyleSheet, Text, TextInput, TouchableWithoutFeedback, View,
+  Pressable, StyleSheet, Text, TextInput, View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAuth } from "@/contexts/AuthContext";
@@ -114,45 +114,36 @@ export default function HomeworkScreen() {
       />
 
       {/* Submit Modal with keyboard handling */}
-      <Modal visible={!!selected} animationType="slide" transparent onRequestClose={() => setSelected(null)}>
-        <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : "height"} style={{ flex: 1 }}>
-          <TouchableWithoutFeedback onPress={Keyboard.dismiss}>
-            <View style={styles.modalOverlay}>
-              <TouchableWithoutFeedback onPress={() => {}}>
-                <View style={[styles.modalCard, { backgroundColor: colors.card }]}>
-                  <View style={styles.modalHeader}>
-                    <Text style={[styles.modalTitle, { color: colors.foreground }]}>Submit Homework</Text>
-                    <Pressable onPress={() => { Keyboard.dismiss(); setSelected(null); }}>
-                      <Ionicons name="close" size={22} color={colors.foreground} />
-                    </Pressable>
-                  </View>
-                  <Text style={[styles.modalSubject, { color: colors.mutedForeground }]}>{selected?.title}</Text>
-                  <Text style={[styles.modalInstructions, { color: colors.foreground }]} numberOfLines={3}>{selected?.instructions}</Text>
-                  <Text style={[styles.noteLabel, { color: colors.mutedForeground }]}>Add a note (optional)</Text>
-                  <TextInput
-                    style={[styles.noteInput, { backgroundColor: colors.muted, color: colors.foreground, borderColor: colors.border }]}
-                    placeholder="E.g. Completed all questions!"
-                    placeholderTextColor={colors.mutedForeground}
-                    value={note}
-                    onChangeText={setNote}
-                    multiline
-                    numberOfLines={3}
-                    blurOnSubmit={false}
-                    returnKeyType="done"
-                    onSubmitEditing={Keyboard.dismiss}
-                  />
-                  <View style={styles.modalBtns}>
-                    <Pressable onPress={() => { Keyboard.dismiss(); setSelected(null); setNote(""); }} style={[styles.cancelBtn, { borderColor: colors.border }]}>
-                      <Text style={[styles.cancelText, { color: colors.mutedForeground }]}>Cancel</Text>
-                    </Pressable>
-                    <Pressable onPress={handleSubmit} style={[styles.confirmBtn, { backgroundColor: colors.primary }]}>
-                      <Text style={styles.confirmText}>Submit +30pts 🎉</Text>
-                    </Pressable>
-                  </View>
-                </View>
-              </TouchableWithoutFeedback>
+      <Modal visible={!!selected} animationType="slide" transparent onRequestClose={() => { Keyboard.dismiss(); setSelected(null); }}>
+        <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={{ flex: 1, justifyContent: "flex-end" }}>
+          <Pressable style={StyleSheet.absoluteFillObject} onPress={() => { Keyboard.dismiss(); setSelected(null); }} />
+          <View style={[styles.modalCard, { backgroundColor: colors.card }]}>
+            <View style={[styles.handle, { backgroundColor: colors.border }]} />
+            <Text style={[styles.modalTitle, { color: colors.foreground }]}>Submit Homework</Text>
+            <Text style={[styles.modalSubject, { color: colors.mutedForeground }]}>{selected?.title}</Text>
+            <Text style={[styles.modalInstructions, { color: colors.foreground }]} numberOfLines={3}>{selected?.instructions}</Text>
+            <Text style={[styles.noteLabel, { color: colors.mutedForeground }]}>Add a note (optional)</Text>
+            <TextInput
+              style={[styles.noteInput, { backgroundColor: colors.muted, color: colors.foreground, borderColor: colors.border }]}
+              placeholder="E.g. Completed all questions!"
+              placeholderTextColor={colors.mutedForeground}
+              value={note}
+              onChangeText={setNote}
+              multiline
+              numberOfLines={3}
+              blurOnSubmit={false}
+              returnKeyType="done"
+              onSubmitEditing={Keyboard.dismiss}
+            />
+            <View style={styles.modalBtns}>
+              <Pressable onPress={() => { Keyboard.dismiss(); setSelected(null); setNote(""); }} style={[styles.cancelBtn, { borderColor: colors.border }]}>
+                <Text style={[styles.cancelText, { color: colors.mutedForeground }]}>Cancel</Text>
+              </Pressable>
+              <Pressable onPress={handleSubmit} style={[styles.confirmBtn, { backgroundColor: colors.primary }]}>
+                <Text style={styles.confirmText}>Submit +30pts 🎉</Text>
+              </Pressable>
             </View>
-          </TouchableWithoutFeedback>
+          </View>
         </KeyboardAvoidingView>
       </Modal>
     </View>
@@ -179,10 +170,9 @@ const styles = StyleSheet.create({
   submitHint: { fontSize: 12, fontFamily: "Inter_600SemiBold" },
   emptyState: { alignItems: "center", paddingTop: 60, gap: 12 },
   emptyText: { fontSize: 16, fontFamily: "Inter_500Medium" },
-  modalOverlay: { flex: 1, backgroundColor: "rgba(0,0,0,0.5)", justifyContent: "flex-end" },
   modalCard: { borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 24, paddingBottom: 40 },
-  modalHeader: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 8 },
-  modalTitle: { fontSize: 20, fontFamily: "Inter_700Bold" },
+  handle: { width: 44, height: 5, borderRadius: 3, alignSelf: "center", marginBottom: 16 },
+  modalTitle: { fontSize: 20, fontFamily: "Inter_700Bold", marginBottom: 4 },
   modalSubject: { fontSize: 13, fontFamily: "Inter_400Regular", marginBottom: 10 },
   modalInstructions: { fontSize: 14, fontFamily: "Inter_400Regular", lineHeight: 20, marginBottom: 16 },
   noteLabel: { fontSize: 12, fontFamily: "Inter_600SemiBold", marginBottom: 8, textTransform: "uppercase", letterSpacing: 0.5 },
