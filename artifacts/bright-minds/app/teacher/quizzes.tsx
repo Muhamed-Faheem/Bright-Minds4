@@ -37,6 +37,8 @@ export default function TeacherQuizzesScreen() {
   const topPt = insets.top + (Platform.OS === "web" ? 67 : 0);
   const botPt = insets.bottom + (Platform.OS === "web" ? 34 : 90);
 
+  const closeForm = () => { setShowForm(false); setStep("meta"); };
+
   const handlePublish = () => {
     if (!quizTitle.trim()) { Alert.alert("Missing title"); return; }
     const validQs = questions.filter((q) => q.question.trim() && q.opt0.trim() && q.opt1.trim());
@@ -52,7 +54,7 @@ export default function TeacherQuizzesScreen() {
     };
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     addQuiz(newQuiz);
-    setShowForm(false); setStep("meta"); setQuizTitle(""); setSubject(SUBJECTS[0]); setDuration("20"); setQuestions([emptyQ()]);
+    closeForm(); setQuizTitle(""); setSubject(SUBJECTS[0]); setDuration("20"); setQuestions([emptyQ()]);
     Alert.alert("Published! 🎉", `"${newQuiz.title}" is now live for students.`);
   };
 
@@ -115,56 +117,53 @@ export default function TeacherQuizzesScreen() {
 
       {/* Quiz Detail Modal */}
       <Modal visible={!!selectedQuiz} animationType="slide" transparent onRequestClose={() => setSelectedQuiz(null)}>
-        <View style={styles.modalOverlay}>
-          <ScrollView>
-            <View style={[styles.modalCard, { backgroundColor: colors.card }]}>
-              <View style={styles.modalHeader}>
-                <Text style={[styles.modalTitle, { color: colors.foreground }]}>Quiz Details</Text>
-                <Pressable onPress={() => setSelectedQuiz(null)}><Ionicons name="close" size={22} color={colors.foreground} /></Pressable>
-              </View>
-              {selectedQuiz && (
-                <>
-                  <View style={[styles.subTag, { backgroundColor: (SUBJECT_COLORS[selectedQuiz.subject] ?? colors.primary) + "22", alignSelf: "flex-start", marginBottom: 8 }]}>
-                    <Text style={[styles.subTagText, { color: SUBJECT_COLORS[selectedQuiz.subject] ?? colors.primary }]}>{selectedQuiz.subject}</Text>
+        <Pressable style={styles.overlay} onPress={() => setSelectedQuiz(null)}>
+          <Pressable style={[styles.modalCard, { backgroundColor: colors.card }]} onPress={() => {}}>
+            <View style={[styles.handle, { backgroundColor: colors.border }]} />
+            <Text style={[styles.modalTitle, { color: colors.foreground }]}>Quiz Details</Text>
+            {selectedQuiz && (
+              <ScrollView showsVerticalScrollIndicator={false} style={{ maxHeight: 450 }}>
+                <View style={[styles.subTag, { backgroundColor: (SUBJECT_COLORS[selectedQuiz.subject] ?? colors.primary) + "22", alignSelf: "flex-start", marginBottom: 8 }]}>
+                  <Text style={[styles.subTagText, { color: SUBJECT_COLORS[selectedQuiz.subject] ?? colors.primary }]}>{selectedQuiz.subject}</Text>
+                </View>
+                <Text style={[styles.modalTitle, { color: colors.foreground, fontSize: 18 }]}>{selectedQuiz.title}</Text>
+                <Text style={[styles.quizMeta, { color: colors.mutedForeground, marginTop: 4, marginBottom: 16 }]}>
+                  {selectedQuiz.questions.length} questions · {selectedQuiz.durationSeconds}s per question
+                </Text>
+                {selectedQuiz.questions.map((q, i) => (
+                  <View key={q.id} style={[styles.qItem, { backgroundColor: colors.muted }]}>
+                    <Text style={[styles.qNum, { color: colors.mutedForeground }]}>Q{i + 1}</Text>
+                    <Text style={[styles.qText, { color: colors.foreground }]}>{q.question}</Text>
+                    {q.options.map((opt, oi) => (
+                      <View key={oi} style={[styles.optItem, { backgroundColor: oi === q.correctIndex ? colors.success + "22" : "transparent" }]}>
+                        <Text style={[styles.optLetter, { color: oi === q.correctIndex ? colors.success : colors.mutedForeground }]}>{["A","B","C","D"][oi]}.</Text>
+                        <Text style={[styles.optText, { color: colors.foreground }]}>{opt}</Text>
+                        {oi === q.correctIndex && <Ionicons name="checkmark-circle" size={14} color={colors.success} />}
+                      </View>
+                    ))}
                   </View>
-                  <Text style={[styles.modalTitle, { color: colors.foreground, fontSize: 18 }]}>{selectedQuiz.title}</Text>
-                  <Text style={[styles.quizMeta, { color: colors.mutedForeground, marginTop: 4, marginBottom: 16 }]}>
-                    {selectedQuiz.questions.length} questions · {selectedQuiz.durationSeconds}s per question
-                  </Text>
-                  {selectedQuiz.questions.map((q, i) => (
-                    <View key={q.id} style={[styles.qItem, { backgroundColor: colors.muted }]}>
-                      <Text style={[styles.qNum, { color: colors.mutedForeground }]}>Q{i + 1}</Text>
-                      <Text style={[styles.qText, { color: colors.foreground }]}>{q.question}</Text>
-                      {q.options.map((opt, oi) => (
-                        <View key={oi} style={[styles.optItem, { backgroundColor: oi === q.correctIndex ? colors.success + "22" : "transparent" }]}>
-                          <Text style={[styles.optLetter, { color: oi === q.correctIndex ? colors.success : colors.mutedForeground }]}>{["A","B","C","D"][oi]}.</Text>
-                          <Text style={[styles.optText, { color: colors.foreground }]}>{opt}</Text>
-                          {oi === q.correctIndex && <Ionicons name="checkmark-circle" size={14} color={colors.success} />}
-                        </View>
-                      ))}
-                    </View>
-                  ))}
-                  <Pressable onPress={() => handleDelete(selectedQuiz)} style={[styles.deleteBtn, { backgroundColor: colors.destructive }]}>
-                    <Ionicons name="trash-outline" size={16} color="#fff" />
-                    <Text style={styles.deleteBtnText}>Delete Quiz</Text>
-                  </Pressable>
-                </>
-              )}
-            </View>
-          </ScrollView>
-        </View>
+                ))}
+                <Pressable onPress={() => handleDelete(selectedQuiz)} style={[styles.deleteBtn, { backgroundColor: colors.destructive }]}>
+                  <Ionicons name="trash-outline" size={16} color="#fff" />
+                  <Text style={styles.deleteBtnTxtW}>Delete Quiz</Text>
+                </Pressable>
+              </ScrollView>
+            )}
+            <Pressable onPress={() => setSelectedQuiz(null)} style={[styles.cancelBtn, { backgroundColor: colors.muted, marginTop: 12 }]}>
+              <Text style={{ color: colors.mutedForeground, fontFamily: "Inter_600SemiBold", fontSize: 14 }}>Close</Text>
+            </Pressable>
+          </Pressable>
+        </Pressable>
       </Modal>
 
       {/* Create Modal */}
-      <Modal visible={showForm} animationType="slide" transparent onRequestClose={() => { setShowForm(false); setStep("meta"); }}>
-        <View style={styles.modalOverlay}>
-          <View style={[styles.modalCard, { backgroundColor: colors.card }]}>
-            <View style={styles.modalHeader}>
-              <Text style={[styles.modalTitle, { color: colors.foreground }]}>{step === "meta" ? "Quiz Details" : "Add Questions"}</Text>
-              <Pressable onPress={() => { setShowForm(false); setStep("meta"); }}><Ionicons name="close" size={22} color={colors.foreground} /></Pressable>
-            </View>
+      <Modal visible={showForm} animationType="slide" transparent onRequestClose={closeForm}>
+        <Pressable style={styles.overlay} onPress={closeForm}>
+          <Pressable style={[styles.modalCard, { backgroundColor: colors.card }]} onPress={() => {}}>
+            <View style={[styles.handle, { backgroundColor: colors.border }]} />
+            <Text style={[styles.modalTitle, { color: colors.foreground }]}>{step === "meta" ? "Quiz Details" : "Add Questions"}</Text>
             {step === "meta" ? (
-              <ScrollView showsVerticalScrollIndicator={false}>
+              <ScrollView showsVerticalScrollIndicator={false} style={{ maxHeight: 440 }}>
                 <Text style={[styles.label, { color: colors.mutedForeground }]}>QUIZ TITLE</Text>
                 <TextInput style={[styles.input, { backgroundColor: colors.muted, color: colors.foreground, borderColor: colors.border }]} placeholder="Enter quiz title" placeholderTextColor={colors.mutedForeground} value={quizTitle} onChangeText={setQuizTitle} />
                 <Text style={[styles.label, { color: colors.mutedForeground }]}>SUBJECT</Text>
@@ -181,9 +180,12 @@ export default function TeacherQuizzesScreen() {
                   <Text style={styles.nextBtnText}>Next: Add Questions</Text>
                   <Ionicons name="arrow-forward" size={18} color="#fff" />
                 </Pressable>
+                <Pressable onPress={closeForm} style={[styles.cancelBtn, { backgroundColor: colors.muted }]}>
+                  <Text style={{ color: colors.mutedForeground, fontFamily: "Inter_600SemiBold", fontSize: 14 }}>Cancel</Text>
+                </Pressable>
               </ScrollView>
             ) : (
-              <ScrollView showsVerticalScrollIndicator={false}>
+              <ScrollView showsVerticalScrollIndicator={false} style={{ maxHeight: 440 }}>
                 {questions.map((q, i) => (
                   <View key={i} style={[styles.qBlock, { backgroundColor: colors.muted }]}>
                     <Text style={[styles.qLabel, { color: colors.foreground }]}>Question {i + 1}</Text>
@@ -206,10 +208,13 @@ export default function TeacherQuizzesScreen() {
                 <Pressable onPress={handlePublish} style={[styles.publishBtn, { backgroundColor: colors.success }]}>
                   <Text style={styles.publishBtnText}>Publish Quiz 🚀</Text>
                 </Pressable>
+                <Pressable onPress={closeForm} style={[styles.cancelBtn, { backgroundColor: colors.muted }]}>
+                  <Text style={{ color: colors.mutedForeground, fontFamily: "Inter_600SemiBold", fontSize: 14 }}>Cancel</Text>
+                </Pressable>
               </ScrollView>
             )}
-          </View>
-        </View>
+          </Pressable>
+        </Pressable>
       </Modal>
     </View>
   );
@@ -232,16 +237,17 @@ const styles = StyleSheet.create({
   quizMeta: { fontSize: 12, fontFamily: "Inter_400Regular" },
   empty: { alignItems: "center", paddingTop: 60, gap: 12 },
   emptyText: { fontSize: 15, fontFamily: "Inter_500Medium" },
-  modalOverlay: { flex: 1, backgroundColor: "rgba(0,0,0,0.4)", justifyContent: "flex-end" },
-  modalCard: { borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 24, maxHeight: "92%", paddingBottom: 40 },
-  modalHeader: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 16 },
-  modalTitle: { fontSize: 20, fontFamily: "Inter_700Bold" },
+  overlay: { flex: 1, backgroundColor: "rgba(0,0,0,0.45)", justifyContent: "flex-end" },
+  handle: { width: 44, height: 5, borderRadius: 3, alignSelf: "center", marginBottom: 14 },
+  modalCard: { borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 24, paddingBottom: 40 },
+  modalTitle: { fontSize: 20, fontFamily: "Inter_700Bold", marginBottom: 14 },
   label: { fontSize: 11, fontFamily: "Inter_700Bold", marginBottom: 6, marginTop: 12, letterSpacing: 0.5 },
   input: { borderRadius: 12, borderWidth: 1, padding: 12, fontSize: 14, fontFamily: "Inter_400Regular", marginBottom: 4 },
   chip: { borderRadius: 20, paddingHorizontal: 14, paddingVertical: 8, marginRight: 8 },
   chipText: { fontSize: 12, fontFamily: "Inter_600SemiBold" },
   nextBtn: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, borderRadius: 14, paddingVertical: 14, marginTop: 16 },
   nextBtnText: { color: "#fff", fontSize: 15, fontFamily: "Inter_700Bold" },
+  cancelBtn: { borderRadius: 14, paddingVertical: 14, alignItems: "center", marginTop: 10 },
   qBlock: { borderRadius: 14, padding: 14, marginBottom: 12 },
   qLabel: { fontSize: 14, fontFamily: "Inter_700Bold", marginBottom: 8 },
   optRow: { flexDirection: "row", alignItems: "center", gap: 8, marginBottom: 6 },
@@ -259,5 +265,5 @@ const styles = StyleSheet.create({
   optLetter: { fontSize: 12, fontFamily: "Inter_700Bold", width: 18 },
   optText: { flex: 1, fontSize: 13, fontFamily: "Inter_400Regular" },
   deleteBtn: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, borderRadius: 12, paddingVertical: 13, marginTop: 16 },
-  deleteBtnText: { color: "#fff", fontSize: 14, fontFamily: "Inter_700Bold" },
+  deleteBtnTxtW: { color: "#fff", fontSize: 14, fontFamily: "Inter_700Bold" },
 });

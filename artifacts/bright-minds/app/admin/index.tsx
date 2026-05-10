@@ -9,13 +9,13 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAuth } from "@/contexts/AuthContext";
 import { useData } from "@/contexts/DataContext";
 import { useColors } from "@/hooks/useColors";
-import { GRADE_STRUCTURE } from "@/data/aiLessons";
+import { GradeConfig } from "@/data/aiLessons";
 
 export default function AdminDashboard() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const { user, logout, changePassword } = useAuth();
-  const { students, teachers, registrations, homework, quizzes, completedLessons } = useData();
+  const { students, teachers, registrations, homework, quizzes, grades, addGrade } = useData();
   const admin = user?.role === "admin" ? user : null;
 
   const pending = registrations.filter((r) => r.status === "pending");
@@ -26,20 +26,23 @@ export default function AdminDashboard() {
 
   const [showProfile, setShowProfile] = useState(false);
   const [showChangePw, setShowChangePw] = useState(false);
+  const [showAddGrade, setShowAddGrade] = useState(false);
   const [currentPw, setCurrentPw] = useState("");
   const [newPw, setNewPw] = useState("");
   const [confirmPw, setConfirmPw] = useState("");
   const [pwLoading, setPwLoading] = useState(false);
 
-  // Grade-wise breakdown
-  const gradeBreakdown = GRADE_STRUCTURE.map((g) => ({
-    ...g,
-    studentCount: students.filter((s) => s.grade === g.grade).length,
-    teacherCount: teachers.filter((t) => t.class.startsWith(g.grade)).length,
-  })).filter((g) => g.studentCount > 0 || g.grade === "4");
+  // Add Grade state
+  const [newGradeNum, setNewGradeNum] = useState("");
+  const [newClasses, setNewClasses] = useState<string[]>([]);
+  const [newClassInput, setNewClassInput] = useState("");
+
+  const closeProfile = () => setShowProfile(false);
+  const closeChangePw = () => setShowChangePw(false);
+  const closeAddGrade = () => { setShowAddGrade(false); setNewGradeNum(""); setNewClasses([]); setNewClassInput(""); };
 
   const handleLogout = async () => {
-    setShowProfile(false);
+    closeProfile();
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     await logout();
     router.replace("/login");
@@ -53,11 +56,31 @@ export default function AdminDashboard() {
     setPwLoading(false);
     if (res.success) {
       Alert.alert("✅ Success", res.message);
-      setShowChangePw(false);
+      closeChangePw();
       setCurrentPw(""); setNewPw(""); setConfirmPw("");
     } else {
       Alert.alert("Error", res.message);
     }
+  };
+
+  const handleAddGrade = () => {
+    const g = newGradeNum.trim();
+    if (!g || isNaN(parseInt(g))) { Alert.alert("Invalid", "Please enter a valid grade number."); return; }
+    if (grades.some((gr) => gr.grade === g)) { Alert.alert("Exists", `Grade ${g} already exists.`); return; }
+    if (newClasses.length === 0) { Alert.alert("Missing", "Add at least one class."); return; }
+    const newGrade: GradeConfig = { grade: g, label: `Grade ${g}`, classes: newClasses };
+    addGrade(newGrade);
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    Alert.alert("✅ Added!", `Grade ${g} with ${newClasses.length} class(es) added.`);
+    closeAddGrade();
+  };
+
+  const addClassToGrade = () => {
+    const c = newClassInput.trim().toUpperCase();
+    if (!c) return;
+    if (newClasses.includes(c)) { Alert.alert("Exists", `Class ${c} already added.`); return; }
+    setNewClasses((p) => [...p, c]);
+    setNewClassInput("");
   };
 
   return (
@@ -96,7 +119,7 @@ export default function AdminDashboard() {
           ))}
         </View>
 
-        {/* Pending Requests Alert */}
+        {/* Pending Alert */}
         {pending.length > 0 && (
           <Pressable onPress={() => router.push("/admin/registrations" as any)}
             style={[styles.alertCard, { backgroundColor: "#FEF3C7", borderColor: "#F59E0B" }]}>
@@ -109,36 +132,46 @@ export default function AdminDashboard() {
           </Pressable>
         )}
 
-        {/* Grade-wise Breakdown */}
+        {/* Grade-wise Overview */}
         <View style={{ paddingHorizontal: 16, marginBottom: 20 }}>
-          <Text style={[styles.sectionTitle, { color: colors.foreground }]}>🏫 Grade-wise Overview</Text>
-          {gradeBreakdown.map((g) => (
-            <View key={g.grade} style={[styles.gradeCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
-              <View style={[styles.gradeBadge, { backgroundColor: g.grade === "4" ? "#EF4444" : "#EEF2FF" }]}>
-                <Text style={[styles.gradeBadgeTxt, { color: g.grade === "4" ? "#fff" : "#6366F1" }]}>G{g.grade}</Text>
-              </View>
-              <View style={{ flex: 1 }}>
-                <Text style={[styles.gradeLabel, { color: colors.foreground }]}>{g.label}</Text>
-                <View style={styles.gradeClasses}>
-                  {g.classes.map((cls) => {
-                    const clsStudents = students.filter((s) => s.class === cls);
-                    return (
-                      <View key={cls} style={[styles.classPill, { backgroundColor: clsStudents.length > 0 ? "#EEF2FF" : colors.muted }]}>
-                        <Text style={[styles.classPillTxt, { color: clsStudents.length > 0 ? "#6366F1" : colors.mutedForeground }]}>{cls} ({clsStudents.length})</Text>
-                      </View>
-                    );
-                  })}
+          <View style={styles.sectionHeaderRow}>
+            <Text style={[styles.sectionTitle, { color: colors.foreground }]}>🏫 Grade-wise Overview</Text>
+            <Pressable onPress={() => setShowAddGrade(true)}
+              style={[styles.addGradeBtn, { backgroundColor: "#EF4444" }]}>
+              <Ionicons name="add" size={14} color="#fff" />
+              <Text style={styles.addGradeBtnTxt}>Add Grade</Text>
+            </Pressable>
+          </View>
+          {grades.map((g) => {
+            const gradeStudents = students.filter((s) => s.grade === g.grade);
+            return (
+              <View key={g.grade} style={[styles.gradeCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
+                <View style={[styles.gradeBadge, { backgroundColor: g.grade === "4" ? "#EF4444" : "#EEF2FF" }]}>
+                  <Text style={[styles.gradeBadgeTxt, { color: g.grade === "4" ? "#fff" : "#6366F1" }]}>G{g.grade}</Text>
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Text style={[styles.gradeLabel, { color: colors.foreground }]}>{g.label}</Text>
+                  <View style={styles.gradeClasses}>
+                    {g.classes.map((cls) => {
+                      const clsStudents = students.filter((s) => s.class === cls);
+                      return (
+                        <View key={cls} style={[styles.classPill, { backgroundColor: clsStudents.length > 0 ? "#EEF2FF" : colors.muted }]}>
+                          <Text style={[styles.classPillTxt, { color: clsStudents.length > 0 ? "#6366F1" : colors.mutedForeground }]}>{cls} ({clsStudents.length})</Text>
+                        </View>
+                      );
+                    })}
+                  </View>
+                </View>
+                <View style={{ alignItems: "flex-end" }}>
+                  <Text style={[styles.gradeCount, { color: g.grade === "4" ? "#EF4444" : "#6366F1" }]}>{gradeStudents.length}</Text>
+                  <Text style={[styles.gradeCountLabel, { color: colors.mutedForeground }]}>students</Text>
                 </View>
               </View>
-              <View style={{ alignItems: "flex-end" }}>
-                <Text style={[styles.gradeCount, { color: g.grade === "4" ? "#EF4444" : "#6366F1" }]}>{g.studentCount}</Text>
-                <Text style={[styles.gradeCountLabel, { color: colors.mutedForeground }]}>students</Text>
-              </View>
-            </View>
-          ))}
+            );
+          })}
         </View>
 
-        {/* Quick Actions */}
+        {/* Manage School */}
         <View style={{ paddingHorizontal: 16, marginBottom: 20 }}>
           <Text style={[styles.sectionTitle, { color: colors.foreground }]}>Manage School</Text>
           <View style={styles.actionsGrid}>
@@ -178,9 +211,9 @@ export default function AdminDashboard() {
         </View>
       </ScrollView>
 
-      {/* Profile / Settings Modal */}
-      <Modal visible={showProfile} animationType="slide" transparent onRequestClose={() => setShowProfile(false)}>
-        <Pressable style={styles.overlay} onPress={() => setShowProfile(false)}>
+      {/* Profile Modal */}
+      <Modal visible={showProfile} animationType="slide" transparent onRequestClose={closeProfile}>
+        <Pressable style={styles.overlay} onPress={closeProfile}>
           <Pressable style={[styles.bottomSheet, { backgroundColor: colors.card }]} onPress={() => {}}>
             <View style={[styles.handle, { backgroundColor: colors.border }]} />
             <View style={[styles.profileHero, { backgroundColor: "#FEF2F2" }]}>
@@ -191,7 +224,7 @@ export default function AdminDashboard() {
                 <Text style={{ color: "#EF4444", fontFamily: "Inter_600SemiBold", fontSize: 12, marginTop: 4 }}>Full access</Text>
               </View>
             </View>
-            <Pressable onPress={() => { setShowProfile(false); setTimeout(() => setShowChangePw(true), 300); }}
+            <Pressable onPress={() => { closeProfile(); setTimeout(() => setShowChangePw(true), 300); }}
               style={[styles.settingsRow, { borderTopColor: colors.border }]}>
               <View style={[styles.settingsIcon, { backgroundColor: colors.muted }]}><Ionicons name="lock-closed-outline" size={18} color={colors.foreground} /></View>
               <Text style={[styles.settingsLabel, { color: colors.foreground }]}>Change Password</Text>
@@ -201,7 +234,7 @@ export default function AdminDashboard() {
               <Ionicons name="log-out-outline" size={18} color="#EF4444" />
               <Text style={{ color: "#EF4444", fontFamily: "Inter_600SemiBold", fontSize: 15 }}>Sign Out</Text>
             </Pressable>
-            <Pressable onPress={() => setShowProfile(false)} style={[styles.closeBottomBtn, { backgroundColor: colors.muted, marginTop: 10 }]}>
+            <Pressable onPress={closeProfile} style={[styles.cancelBtn, { backgroundColor: colors.muted, marginTop: 10 }]}>
               <Text style={{ color: colors.mutedForeground, fontFamily: "Inter_600SemiBold", fontSize: 14 }}>Close</Text>
             </Pressable>
           </Pressable>
@@ -209,8 +242,8 @@ export default function AdminDashboard() {
       </Modal>
 
       {/* Change Password Modal */}
-      <Modal visible={showChangePw} animationType="slide" transparent onRequestClose={() => setShowChangePw(false)}>
-        <Pressable style={styles.overlay} onPress={() => setShowChangePw(false)}>
+      <Modal visible={showChangePw} animationType="slide" transparent onRequestClose={closeChangePw}>
+        <Pressable style={styles.overlay} onPress={closeChangePw}>
           <Pressable style={[styles.bottomSheet, { backgroundColor: colors.card }]} onPress={() => {}}>
             <View style={[styles.handle, { backgroundColor: colors.border }]} />
             <Text style={[styles.sheetTitle, { color: colors.foreground }]}>🔒 Change Password</Text>
@@ -230,7 +263,58 @@ export default function AdminDashboard() {
             <Pressable onPress={handleChangePw} style={[styles.saveBtn, { backgroundColor: "#EF4444", opacity: pwLoading ? 0.7 : 1, marginTop: 20 }]}>
               <Text style={styles.saveBtnTxt}>{pwLoading ? "Saving..." : "Save New Password"}</Text>
             </Pressable>
-            <Pressable onPress={() => setShowChangePw(false)} style={[styles.closeBottomBtn, { backgroundColor: colors.muted, marginTop: 10 }]}>
+            <Pressable onPress={closeChangePw} style={[styles.cancelBtn, { backgroundColor: colors.muted, marginTop: 10 }]}>
+              <Text style={{ color: colors.mutedForeground, fontFamily: "Inter_600SemiBold", fontSize: 14 }}>Cancel</Text>
+            </Pressable>
+          </Pressable>
+        </Pressable>
+      </Modal>
+
+      {/* Add Grade Modal */}
+      <Modal visible={showAddGrade} animationType="slide" transparent onRequestClose={closeAddGrade}>
+        <Pressable style={styles.overlay} onPress={closeAddGrade}>
+          <Pressable style={[styles.bottomSheet, { backgroundColor: colors.card }]} onPress={() => {}}>
+            <View style={[styles.handle, { backgroundColor: colors.border }]} />
+            <Text style={[styles.sheetTitle, { color: colors.foreground }]}>➕ Add New Grade</Text>
+            <Text style={[styles.sheetSub, { color: colors.mutedForeground }]}>New grade will appear in all student & teacher sections</Text>
+
+            <Text style={[styles.fieldLabel, { color: colors.mutedForeground, marginTop: 16 }]}>GRADE NUMBER</Text>
+            <TextInput
+              style={[styles.pwInput, { backgroundColor: colors.muted, color: colors.foreground, borderColor: colors.border }]}
+              placeholder="e.g. 7" placeholderTextColor={colors.mutedForeground}
+              value={newGradeNum} onChangeText={setNewGradeNum} keyboardType="numeric" />
+
+            <Text style={[styles.fieldLabel, { color: colors.mutedForeground, marginTop: 14 }]}>ADD CLASSES</Text>
+            <View style={{ flexDirection: "row", gap: 8, alignItems: "center" }}>
+              <TextInput
+                style={[styles.pwInput, { flex: 1, backgroundColor: colors.muted, color: colors.foreground, borderColor: colors.border }]}
+                placeholder={`e.g. ${newGradeNum || "7"}A`} placeholderTextColor={colors.mutedForeground}
+                value={newClassInput} onChangeText={setNewClassInput}
+                autoCapitalize="characters" returnKeyType="done" onSubmitEditing={addClassToGrade} />
+              <Pressable onPress={addClassToGrade} style={[styles.addClassBtn, { backgroundColor: "#EF4444" }]}>
+                <Ionicons name="add" size={20} color="#fff" />
+              </Pressable>
+            </View>
+
+            {newClasses.length > 0 && (
+              <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8, marginTop: 12 }}>
+                {newClasses.map((c) => (
+                  <Pressable key={c} onPress={() => setNewClasses((p) => p.filter((x) => x !== c))}
+                    style={[styles.classPill, { backgroundColor: "#EF444422", flexDirection: "row", alignItems: "center", gap: 4 }]}>
+                    <Text style={[styles.classPillTxt, { color: "#EF4444" }]}>{c}</Text>
+                    <Ionicons name="close" size={10} color="#EF4444" />
+                  </Pressable>
+                ))}
+              </View>
+            )}
+            {newClasses.length === 0 && (
+              <Text style={{ color: colors.mutedForeground, fontSize: 12, fontFamily: "Inter_400Regular", marginTop: 8 }}>No classes added yet — tap + to add</Text>
+            )}
+
+            <Pressable onPress={handleAddGrade} style={[styles.saveBtn, { backgroundColor: "#EF4444", marginTop: 20 }]}>
+              <Text style={styles.saveBtnTxt}>Add Grade {newGradeNum || "…"}</Text>
+            </Pressable>
+            <Pressable onPress={closeAddGrade} style={[styles.cancelBtn, { backgroundColor: colors.muted, marginTop: 10 }]}>
               <Text style={{ color: colors.mutedForeground, fontFamily: "Inter_600SemiBold", fontSize: 14 }}>Cancel</Text>
             </Pressable>
           </Pressable>
@@ -254,7 +338,10 @@ const styles = StyleSheet.create({
   alertCard: { flexDirection: "row", alignItems: "center", marginHorizontal: 16, borderRadius: 14, borderWidth: 1.5, padding: 14, marginBottom: 16 },
   alertTitle: { fontSize: 14, fontFamily: "Inter_700Bold" },
   alertSub: { fontSize: 12, fontFamily: "Inter_400Regular", marginTop: 2 },
-  sectionTitle: { fontSize: 16, fontFamily: "Inter_700Bold", marginBottom: 12 },
+  sectionHeaderRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 12 },
+  sectionTitle: { fontSize: 16, fontFamily: "Inter_700Bold" },
+  addGradeBtn: { flexDirection: "row", alignItems: "center", gap: 4, borderRadius: 20, paddingHorizontal: 12, paddingVertical: 7 },
+  addGradeBtnTxt: { color: "#fff", fontSize: 12, fontFamily: "Inter_700Bold" },
   gradeCard: { flexDirection: "row", alignItems: "center", gap: 14, borderRadius: 14, padding: 14, borderWidth: 1, marginBottom: 10 },
   gradeBadge: { width: 44, height: 44, borderRadius: 12, alignItems: "center", justifyContent: "center" },
   gradeBadgeTxt: { fontSize: 13, fontFamily: "Inter_700Bold" },
@@ -277,17 +364,18 @@ const styles = StyleSheet.create({
   // Modals
   overlay: { flex: 1, backgroundColor: "rgba(0,0,0,0.45)", justifyContent: "flex-end" },
   handle: { width: 44, height: 5, borderRadius: 3, alignSelf: "center", marginBottom: 14 },
-  bottomSheet: { borderTopLeftRadius: 28, borderTopRightRadius: 28, padding: 24, paddingBottom: 40, maxHeight: "85%" },
+  bottomSheet: { borderTopLeftRadius: 28, borderTopRightRadius: 28, padding: 24, paddingBottom: 40, maxHeight: "88%" },
   sheetTitle: { fontSize: 19, fontFamily: "Inter_700Bold" },
   sheetSub: { fontSize: 13, fontFamily: "Inter_400Regular", marginTop: 3 },
-  profileHero: { flexDirection: "row", alignItems: "center", gap: 14, padding: 14, borderRadius: 16, marginBottom: 4 },
+  profileHero: { flexDirection: "row", alignItems: "center", gap: 14, padding: 14, borderRadius: 16, marginBottom: 4, marginTop: 8 },
   settingsRow: { flexDirection: "row", alignItems: "center", gap: 14, paddingVertical: 16, borderTopWidth: 1 },
   settingsIcon: { width: 38, height: 38, borderRadius: 12, alignItems: "center", justifyContent: "center" },
   settingsLabel: { flex: 1, fontSize: 15, fontFamily: "Inter_500Medium" },
   logoutRow: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 10, paddingVertical: 15 },
-  closeBottomBtn: { paddingVertical: 14, alignItems: "center", borderRadius: 14 },
+  cancelBtn: { paddingVertical: 14, alignItems: "center", borderRadius: 14 },
   fieldLabel: { fontSize: 11, fontFamily: "Inter_600SemiBold", marginBottom: 6, letterSpacing: 0.5 },
-  pwInput: { borderRadius: 14, paddingHorizontal: 16, paddingVertical: 13, fontSize: 15, fontFamily: "Inter_400Regular", borderWidth: 1 },
+  pwInput: { borderRadius: 14, paddingHorizontal: 16, paddingVertical: 13, fontSize: 15, fontFamily: "Inter_400Regular", borderWidth: 1, marginBottom: 4 },
   saveBtn: { borderRadius: 14, paddingVertical: 15, alignItems: "center" },
   saveBtnTxt: { color: "#fff", fontSize: 15, fontFamily: "Inter_700Bold" },
+  addClassBtn: { width: 48, height: 48, borderRadius: 14, alignItems: "center", justifyContent: "center" },
 });

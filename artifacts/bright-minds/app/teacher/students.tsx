@@ -2,20 +2,19 @@ import { Ionicons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
 import React, { useState } from "react";
 import {
-  Alert, FlatList, Modal, Platform, Pressable, ScrollView,
-  StyleSheet, Text, TextInput, View,
+  Alert, FlatList, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useData } from "@/contexts/DataContext";
 import { useColors } from "@/hooks/useColors";
-import { Student, AVATAR_OPTIONS, SUBJECTS } from "@/data/seedData";
+import { Student, AVATAR_OPTIONS } from "@/data/seedData";
 
 function genId() { return "s_" + Date.now().toString() + Math.random().toString(36).substr(2, 6); }
 
 export default function TeacherStudentsScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
-  const { students, homework, addStudent, removeStudent, updateStudent } = useData();
+  const { students, homework, addStudent, removeStudent, updateStudent, grades } = useData();
 
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState<"all" | "islamic" | "general">("all");
@@ -28,6 +27,8 @@ export default function TeacherStudentsScreen() {
   const [password, setPassword] = useState("password123");
   const [isIslamic, setIsIslamic] = useState(false);
   const [avatar, setAvatar] = useState("🧑");
+  const [gradeVal, setGradeVal] = useState("4");
+  const [classVal, setClassVal] = useState("4S");
 
   const topPt = insets.top + (Platform.OS === "web" ? 67 : 0);
   const botPt = insets.bottom + (Platform.OS === "web" ? 34 : 90);
@@ -40,24 +41,30 @@ export default function TeacherStudentsScreen() {
     return true;
   });
 
+  const currentGrade = grades.find((g) => g.grade === gradeVal);
+  const classesForGrade = currentGrade?.classes ?? [];
+
+  const closeDetail = () => setSelectedStudent(null);
+  const closeForm = () => { setShowAddForm(false); setEditMode(false); };
+
   const handleAdd = () => {
     if (!name.trim() || !username.trim()) { Alert.alert("Missing Info", "Name and username are required."); return; }
     const newS: Student = {
       id: genId(), name: name.trim(), username: username.trim(), password, role: "student",
-      grade: "4", class: "4S", isIslamic, points: 0, avatar, badges: [], rank: students.length + 1, approved: true,
+      grade: gradeVal, class: classVal, isIslamic, points: 0, avatar, badges: [], rank: students.length + 1, approved: true,
     };
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     addStudent(newS);
-    setShowAddForm(false);
-    setName(""); setUsername(""); setPassword("password123"); setIsIslamic(false); setAvatar("🧑");
-    Alert.alert("Added!", `${newS.name} has been added to Class 4S.`);
+    closeForm();
+    setName(""); setUsername(""); setPassword("password123"); setIsIslamic(false); setAvatar("🧑"); setGradeVal("4"); setClassVal("4S");
+    Alert.alert("Added!", `${newS.name} has been added to Class ${classVal}.`);
   };
 
   const handleEdit = () => {
     if (!selectedStudent || !name.trim()) return;
-    updateStudent({ ...selectedStudent, name: name.trim(), username: username.trim(), isIslamic, avatar });
+    updateStudent({ ...selectedStudent, name: name.trim(), username: username.trim(), isIslamic, avatar, grade: gradeVal, class: classVal });
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-    setSelectedStudent(null); setEditMode(false);
+    closeForm(); setSelectedStudent(null);
     Alert.alert("Updated!", "Student profile updated.");
   };
 
@@ -69,8 +76,12 @@ export default function TeacherStudentsScreen() {
   };
 
   const openEdit = (student: Student) => {
-    setSelectedStudent(student); setEditMode(true);
-    setName(student.name); setUsername(student.username); setIsIslamic(student.isIslamic); setAvatar(student.avatar);
+    setSelectedStudent(null);
+    setTimeout(() => {
+      setEditMode(true); setShowAddForm(true);
+      setName(student.name); setUsername(student.username); setIsIslamic(student.isIslamic); setAvatar(student.avatar);
+      setGradeVal(student.grade ?? "4"); setClassVal(student.class ?? "4S");
+    }, 100);
   };
 
   return (
@@ -83,7 +94,8 @@ export default function TeacherStudentsScreen() {
           <>
             <View style={styles.headerRow}>
               <Text style={[styles.title, { color: colors.foreground }]}>Students 👨‍🎓</Text>
-              <Pressable onPress={() => setShowAddForm(true)} style={[styles.addBtn, { backgroundColor: colors.green }]}>
+              <Pressable onPress={() => { setEditMode(false); setSelectedStudent(null); setName(""); setUsername(""); setPassword("password123"); setIsIslamic(false); setAvatar("🧑"); setGradeVal("4"); setClassVal("4S"); setShowAddForm(true); }}
+                style={[styles.addBtn, { backgroundColor: colors.green }]}>
                 <Ionicons name="add" size={20} color="#fff" />
                 <Text style={styles.addBtnText}>Add</Text>
               </Pressable>
@@ -108,7 +120,7 @@ export default function TeacherStudentsScreen() {
         renderItem={({ item, index }) => {
           const hwSubmitted = homework.filter((hw) => hw.submissions.some((s) => s.studentId === item.id)).length;
           return (
-            <Pressable onPress={() => { setSelectedStudent(item); setEditMode(false); }}
+            <Pressable onPress={() => setSelectedStudent(item)}
               style={({ pressed }) => [styles.studentCard, { backgroundColor: colors.card }, pressed && { opacity: 0.8 }]}>
               <View style={[styles.rankBubble, { backgroundColor: colors.primary + "22" }]}>
                 <Text style={[styles.rankText, { color: colors.primary }]}>#{index + 1}</Text>
@@ -134,77 +146,70 @@ export default function TeacherStudentsScreen() {
       />
 
       {/* Student Detail Modal */}
-      <Modal visible={!!selectedStudent && !editMode} animationType="slide" transparent onRequestClose={() => setSelectedStudent(null)}>
-        <View style={styles.modalOverlay}>
-          <ScrollView>
-            <View style={[styles.modalCard, { backgroundColor: colors.card }]}>
-              <View style={styles.modalHeader}>
-                <Text style={[styles.modalTitle, { color: colors.foreground }]}>Student Profile</Text>
-                <Pressable onPress={() => setSelectedStudent(null)}>
-                  <Ionicons name="close" size={22} color={colors.foreground} />
-                </Pressable>
-              </View>
-              {selectedStudent && (
-                <>
-                  <View style={styles.profileRow}>
-                    <Text style={{ fontSize: 54 }}>{selectedStudent.avatar}</Text>
-                    <View style={{ flex: 1, marginLeft: 16 }}>
-                      <Text style={[styles.modalTitle, { color: colors.foreground }]}>{selectedStudent.name}</Text>
-                      <Text style={[styles.metaText, { color: colors.mutedForeground }]}>@{selectedStudent.username}</Text>
-                      <Text style={[styles.metaText, { color: colors.mutedForeground }]}>Class {selectedStudent.class} · {selectedStudent.isIslamic ? "Islamic" : "General"}</Text>
-                    </View>
+      <Modal visible={!!selectedStudent && !editMode} animationType="slide" transparent onRequestClose={closeDetail}>
+        <Pressable style={styles.overlay} onPress={closeDetail}>
+          <Pressable style={[styles.modalCard, { backgroundColor: colors.card }]} onPress={() => {}}>
+            <View style={[styles.handle, { backgroundColor: colors.border }]} />
+            {selectedStudent && (
+              <>
+                <View style={styles.profileRow}>
+                  <Text style={{ fontSize: 54 }}>{selectedStudent.avatar}</Text>
+                  <View style={{ flex: 1, marginLeft: 16 }}>
+                    <Text style={[styles.modalTitle, { color: colors.foreground }]}>{selectedStudent.name}</Text>
+                    <Text style={[styles.metaText, { color: colors.mutedForeground }]}>@{selectedStudent.username}</Text>
+                    <Text style={[styles.metaText, { color: colors.mutedForeground }]}>Grade {selectedStudent.grade} · Class {selectedStudent.class} · {selectedStudent.isIslamic ? "Islamic" : "General"}</Text>
                   </View>
-                  <View style={styles.statsRow}>
-                    <View style={[styles.miniStat, { backgroundColor: colors.primary + "18" }]}>
-                      <Text style={[styles.miniValue, { color: colors.primary }]}>⭐ {selectedStudent.points}</Text>
-                      <Text style={[styles.miniLabel, { color: colors.mutedForeground }]}>Points</Text>
-                    </View>
-                    <View style={[styles.miniStat, { backgroundColor: colors.accent + "18" }]}>
-                      <Text style={[styles.miniValue, { color: colors.accent }]}>#{selectedStudent.rank}</Text>
-                      <Text style={[styles.miniLabel, { color: colors.mutedForeground }]}>Rank</Text>
-                    </View>
-                    <View style={[styles.miniStat, { backgroundColor: colors.success + "18" }]}>
-                      <Text style={[styles.miniValue, { color: colors.success }]}>{homework.filter((hw) => hw.submissions.some((s) => s.studentId === selectedStudent.id)).length}</Text>
-                      <Text style={[styles.miniLabel, { color: colors.mutedForeground }]}>HW Done</Text>
-                    </View>
+                </View>
+                <View style={styles.statsRow}>
+                  <View style={[styles.miniStat, { backgroundColor: colors.primary + "18" }]}>
+                    <Text style={[styles.miniValue, { color: colors.primary }]}>⭐ {selectedStudent.points}</Text>
+                    <Text style={[styles.miniLabel, { color: colors.mutedForeground }]}>Points</Text>
                   </View>
-                  <Text style={[styles.sectionLabel, { color: colors.mutedForeground }]}>BADGES</Text>
-                  <View style={styles.badgeGrid}>
-                    {selectedStudent.badges.length === 0 ? <Text style={[styles.emptyText, { color: colors.mutedForeground }]}>No badges yet</Text> : selectedStudent.badges.map((b) => (
+                  <View style={[styles.miniStat, { backgroundColor: colors.accent + "18" }]}>
+                    <Text style={[styles.miniValue, { color: colors.accent }]}>#{selectedStudent.rank}</Text>
+                    <Text style={[styles.miniLabel, { color: colors.mutedForeground }]}>Rank</Text>
+                  </View>
+                  <View style={[styles.miniStat, { backgroundColor: colors.success + "18" }]}>
+                    <Text style={[styles.miniValue, { color: colors.success }]}>{homework.filter((hw) => hw.submissions.some((s) => s.studentId === selectedStudent.id)).length}</Text>
+                    <Text style={[styles.miniLabel, { color: colors.mutedForeground }]}>HW Done</Text>
+                  </View>
+                </View>
+                <Text style={[styles.sectionLabel, { color: colors.mutedForeground }]}>BADGES</Text>
+                <View style={styles.badgeGrid}>
+                  {selectedStudent.badges.length === 0
+                    ? <Text style={[styles.emptyText, { color: colors.mutedForeground }]}>No badges yet</Text>
+                    : selectedStudent.badges.map((b) => (
                       <View key={b} style={[styles.badgeChip, { backgroundColor: colors.accent + "22" }]}>
                         <Text style={[styles.badgeText, { color: colors.accent }]}>🏅 {b}</Text>
                       </View>
                     ))}
-                  </View>
-                  <View style={styles.actionBtns}>
-                    <Pressable onPress={() => openEdit(selectedStudent)} style={[styles.editBtn, { backgroundColor: colors.sky }]}>
-                      <Ionicons name="create-outline" size={16} color="#fff" />
-                      <Text style={styles.editBtnText}>Edit</Text>
-                    </Pressable>
-                    <Pressable onPress={() => handleDelete(selectedStudent)} style={[styles.deleteBtn, { backgroundColor: colors.destructive }]}>
-                      <Ionicons name="trash-outline" size={16} color="#fff" />
-                      <Text style={styles.editBtnText}>Remove</Text>
-                    </Pressable>
-                  </View>
-                </>
-              )}
-            </View>
-          </ScrollView>
-        </View>
+                </View>
+                <View style={styles.actionBtns}>
+                  <Pressable onPress={() => openEdit(selectedStudent)} style={[styles.editBtn, { backgroundColor: colors.sky }]}>
+                    <Ionicons name="create-outline" size={16} color="#fff" />
+                    <Text style={styles.editBtnText}>Edit</Text>
+                  </Pressable>
+                  <Pressable onPress={() => handleDelete(selectedStudent)} style={[styles.deleteBtn, { backgroundColor: colors.destructive }]}>
+                    <Ionicons name="trash-outline" size={16} color="#fff" />
+                    <Text style={styles.editBtnText}>Remove</Text>
+                  </Pressable>
+                </View>
+                <Pressable onPress={closeDetail} style={[styles.cancelBtn, { backgroundColor: colors.muted, marginTop: 10 }]}>
+                  <Text style={{ color: colors.mutedForeground, fontFamily: "Inter_600SemiBold", fontSize: 14 }}>Close</Text>
+                </Pressable>
+              </>
+            )}
+          </Pressable>
+        </Pressable>
       </Modal>
 
       {/* Add / Edit Modal */}
-      <Modal visible={showAddForm || editMode} animationType="slide" transparent onRequestClose={() => { setShowAddForm(false); setEditMode(false); }}>
-        <View style={styles.modalOverlay}>
-          <ScrollView keyboardShouldPersistTaps="handled">
-            <View style={[styles.modalCard, { backgroundColor: colors.card }]}>
-              <View style={styles.modalHeader}>
-                <Text style={[styles.modalTitle, { color: colors.foreground }]}>{editMode ? "Edit Student" : "Add Student"}</Text>
-                <Pressable onPress={() => { setShowAddForm(false); setEditMode(false); }}>
-                  <Ionicons name="close" size={22} color={colors.foreground} />
-                </Pressable>
-              </View>
-
+      <Modal visible={showAddForm || editMode} animationType="slide" transparent onRequestClose={closeForm}>
+        <Pressable style={styles.overlay} onPress={closeForm}>
+          <Pressable style={[styles.modalCard, { backgroundColor: colors.card }]} onPress={() => {}}>
+            <View style={[styles.handle, { backgroundColor: colors.border }]} />
+            <Text style={[styles.modalTitle, { color: colors.foreground }]}>{editMode ? "Edit Student" : "Add Student"}</Text>
+            <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} style={{ maxHeight: 500 }}>
               <Text style={[styles.sectionLabel, { color: colors.mutedForeground }]}>AVATAR</Text>
               <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 12 }}>
                 {AVATAR_OPTIONS.map((a) => (
@@ -227,6 +232,28 @@ export default function TeacherStudentsScreen() {
                 </>
               )}
 
+              <Text style={[styles.sectionLabel, { color: colors.mutedForeground }]}>GRADE</Text>
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 10 }}>
+                {grades.map((g) => (
+                  <Pressable key={g.grade} onPress={() => { setGradeVal(g.grade); setClassVal(g.classes[0] ?? ""); }}
+                    style={[styles.gradeChip, { backgroundColor: gradeVal === g.grade ? colors.green : colors.muted }]}>
+                    <Text style={[styles.gradeChipTxt, { color: gradeVal === g.grade ? "#fff" : colors.mutedForeground }]}>Grade {g.grade}</Text>
+                  </Pressable>
+                ))}
+              </ScrollView>
+
+              <Text style={[styles.sectionLabel, { color: colors.mutedForeground }]}>CLASS</Text>
+              <View style={styles.classRow}>
+                {classesForGrade.map((c) => (
+                  <Pressable key={c} onPress={() => setClassVal(c)} style={[styles.classChip, { backgroundColor: classVal === c ? colors.green : colors.muted }]}>
+                    <Text style={[styles.classChipText, { color: classVal === c ? "#fff" : colors.mutedForeground }]}>{c}</Text>
+                  </Pressable>
+                ))}
+                {classesForGrade.length === 0 && (
+                  <Text style={{ color: colors.mutedForeground, fontSize: 12, fontFamily: "Inter_400Regular" }}>No classes for this grade</Text>
+                )}
+              </View>
+
               <Pressable onPress={() => setIsIslamic((p) => !p)} style={[styles.toggleRow, { backgroundColor: colors.muted, borderColor: colors.border }]}>
                 <Text style={[styles.toggleLabel, { color: colors.foreground }]}>Islamic Studies student?</Text>
                 <View style={[styles.toggleSwitch, { backgroundColor: isIslamic ? "#10B981" : colors.border }]}>
@@ -235,11 +262,14 @@ export default function TeacherStudentsScreen() {
               </Pressable>
 
               <Pressable onPress={editMode ? handleEdit : handleAdd} style={[styles.submitBtn, { backgroundColor: colors.green }]}>
-                <Text style={styles.submitBtnText}>{editMode ? "Save Changes" : "Add to Class 4S"}</Text>
+                <Text style={styles.submitBtnText}>{editMode ? "Save Changes" : `Add to Class ${classVal}`}</Text>
               </Pressable>
-            </View>
-          </ScrollView>
-        </View>
+              <Pressable onPress={closeForm} style={[styles.cancelBtn, { backgroundColor: colors.muted }]}>
+                <Text style={{ color: colors.mutedForeground, fontFamily: "Inter_600SemiBold", fontSize: 14 }}>Cancel</Text>
+              </Pressable>
+            </ScrollView>
+          </Pressable>
+        </Pressable>
       </Modal>
     </View>
   );
@@ -266,10 +296,10 @@ const styles = StyleSheet.create({
   isTag: { borderRadius: 10, paddingHorizontal: 8, paddingVertical: 3 },
   emptyState: { alignItems: "center", paddingTop: 60, gap: 12 },
   emptyText: { fontSize: 14, fontFamily: "Inter_500Medium" },
-  modalOverlay: { flex: 1, backgroundColor: "rgba(0,0,0,0.4)", justifyContent: "flex-end" },
-  modalCard: { borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 24, paddingBottom: 40 },
-  modalHeader: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 16 },
-  modalTitle: { fontSize: 20, fontFamily: "Inter_700Bold" },
+  overlay: { flex: 1, backgroundColor: "rgba(0,0,0,0.45)", justifyContent: "flex-end" },
+  handle: { width: 44, height: 5, borderRadius: 3, alignSelf: "center", marginBottom: 14 },
+  modalCard: { borderTopLeftRadius: 28, borderTopRightRadius: 28, padding: 24, paddingBottom: 40 },
+  modalTitle: { fontSize: 20, fontFamily: "Inter_700Bold", marginBottom: 14 },
   profileRow: { flexDirection: "row", alignItems: "center", marginBottom: 16 },
   metaText: { fontSize: 13, fontFamily: "Inter_400Regular", marginTop: 2 },
   statsRow: { flexDirection: "row", gap: 8, marginBottom: 16 },
@@ -286,10 +316,16 @@ const styles = StyleSheet.create({
   editBtnText: { color: "#fff", fontSize: 14, fontFamily: "Inter_700Bold" },
   avatarOption: { width: 44, height: 44, borderRadius: 12, alignItems: "center", justifyContent: "center", marginRight: 8, borderWidth: 2 },
   input: { borderRadius: 12, borderWidth: 1, padding: 12, fontSize: 14, fontFamily: "Inter_400Regular", marginBottom: 4 },
+  gradeChip: { borderRadius: 20, paddingHorizontal: 14, paddingVertical: 8, marginRight: 8 },
+  gradeChipTxt: { fontSize: 12, fontFamily: "Inter_600SemiBold" },
+  classRow: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginBottom: 10 },
+  classChip: { borderRadius: 20, paddingHorizontal: 16, paddingVertical: 8 },
+  classChipText: { fontSize: 13, fontFamily: "Inter_600SemiBold" },
   toggleRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", borderRadius: 12, borderWidth: 1, padding: 14, marginTop: 8, marginBottom: 4 },
   toggleLabel: { fontSize: 14, fontFamily: "Inter_500Medium" },
   toggleSwitch: { width: 44, height: 24, borderRadius: 12, padding: 2, justifyContent: "center" },
   toggleThumb: { width: 20, height: 20, borderRadius: 10, backgroundColor: "#fff" },
   submitBtn: { borderRadius: 14, paddingVertical: 15, alignItems: "center", marginTop: 16 },
   submitBtnText: { color: "#fff", fontSize: 15, fontFamily: "Inter_700Bold" },
+  cancelBtn: { borderRadius: 14, paddingVertical: 14, alignItems: "center", marginTop: 10 },
 });

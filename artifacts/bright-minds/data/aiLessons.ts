@@ -1,3 +1,9 @@
+export interface GradeConfig {
+  grade: string;
+  label: string;
+  classes: string[];
+}
+
 export interface AILessonSection {
   type: "intro" | "explanation" | "example" | "activity";
   title?: string;

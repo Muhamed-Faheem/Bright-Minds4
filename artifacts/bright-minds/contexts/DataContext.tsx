@@ -5,7 +5,7 @@ import {
   SEED_AI_LEARNING, SEED_CHALLENGES, SEED_HOMEWORK, SEED_QUIZZES,
   SEED_STUDENTS, SEED_TEACHERS, SEED_TIMETABLE, AILearningCard, TimetableEntry, WeeklyPlan,
 } from "@/data/seedData";
-import { SEED_AI_LESSONS, AILesson } from "@/data/aiLessons";
+import { SEED_AI_LESSONS, AILesson, GRADE_STRUCTURE, GradeConfig } from "@/data/aiLessons";
 
 export interface QuizResult {
   quizId: string;
@@ -36,6 +36,7 @@ interface DataContextType {
   completedLessons: string[];
   lessonStreak: number;
   quizResults: QuizResult[];
+  grades: GradeConfig[];
   addHomework: (hw: Homework) => void;
   removeHomework: (id: string) => void;
   addQuiz: (quiz: Quiz) => void;
@@ -57,6 +58,7 @@ interface DataContextType {
   addCompletedLesson: (lessonId: string, xp: number) => void;
   addQuizResult: (result: QuizResult) => void;
   getWeakSubject: (studentId: string) => string;
+  addGrade: (grade: GradeConfig) => void;
 }
 
 const DataContext = createContext<DataContextType | null>(null);
@@ -72,6 +74,7 @@ const KEYS = {
   completedLessons: "@bm_completed_lessons",
   lessonStreak: "@bm_lesson_streak",
   quizResults: "@bm_quiz_results",
+  grades: "@bm_grades",
 };
 
 export function DataProvider({ children }: { children: React.ReactNode }) {
@@ -85,12 +88,14 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
   const [completedLessons, setCompletedLessons] = useState<string[]>([]);
   const [lessonStreak, setLessonStreak] = useState(0);
   const [quizResults, setQuizResults] = useState<QuizResult[]>([]);
+  const [grades, setGrades] = useState<GradeConfig[]>(GRADE_STRUCTURE);
 
   useEffect(() => {
     const load = async () => {
       try {
-        const vals = await Promise.all(Object.values(KEYS).map((k) => AsyncStorage.getItem(k)));
-        const [qRaw, hwRaw, ttRaw, wpRaw, stRaw, tcRaw, regRaw, clRaw, lsRaw, qrRaw] = vals;
+        const keys = Object.values(KEYS);
+        const vals = await Promise.all(keys.map((k) => AsyncStorage.getItem(k)));
+        const [qRaw, hwRaw, ttRaw, wpRaw, stRaw, tcRaw, regRaw, clRaw, lsRaw, qrRaw, grRaw] = vals;
         if (qRaw) setQuizzes(JSON.parse(qRaw));
         if (hwRaw) setHomework(JSON.parse(hwRaw));
         if (ttRaw) setTimetable(JSON.parse(ttRaw));
@@ -104,6 +109,7 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
         }
         if (lsRaw) setLessonStreak(JSON.parse(lsRaw));
         if (qrRaw) setQuizResults(JSON.parse(qrRaw));
+        if (grRaw) setGrades(JSON.parse(grRaw));
       } catch (_) {}
     };
     load();
@@ -231,19 +237,28 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
     return weakest?.subject ?? "Mathematics";
   }, [quizResults, quizzes]);
 
+  const addGrade = useCallback((grade: GradeConfig) => {
+    setGrades((prev) => {
+      if (prev.some((g) => g.grade === grade.grade)) return prev;
+      const u = [...prev, grade].sort((a, b) => parseInt(a.grade) - parseInt(b.grade));
+      persist(KEYS.grades, u);
+      return u;
+    });
+  }, []);
+
   const leaderboard = [...students].sort((a, b) => b.points - a.points).map((s, i) => ({ ...s, rank: i + 1 }));
 
   return (
     <DataContext.Provider value={{
       quizzes, homework, timetable, challenges: SEED_CHALLENGES, aiCards: SEED_AI_LEARNING,
       aiLessons: SEED_AI_LESSONS, weeklyPlans, students, teachers, registrations, leaderboard,
-      completedLessons, lessonStreak, quizResults,
+      completedLessons, lessonStreak, quizResults, grades,
       addHomework, removeHomework, addQuiz, removeQuiz, updateQuiz, submitHomework,
       addWeeklyPlan, updateTimetable, getTodayTimetable,
       addStudent, removeStudent, updateStudent,
       addTeacher, removeTeacher, updateTeacher,
       addRegistration, approveRegistration, rejectRegistration,
-      addCompletedLesson, addQuizResult, getWeakSubject,
+      addCompletedLesson, addQuizResult, getWeakSubject, addGrade,
     }}>
       {children}
     </DataContext.Provider>

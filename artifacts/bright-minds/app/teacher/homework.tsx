@@ -67,6 +67,8 @@ export default function TeacherHomeworkScreen() {
   const topPt = insets.top + (Platform.OS === "web" ? 67 : 0);
   const botPt = insets.bottom + (Platform.OS === "web" ? 34 : 90);
 
+  const closeForm = () => setShowForm(false);
+
   const handleCreate = () => {
     Keyboard.dismiss();
     if (!title.trim() || !instructions.trim()) { Alert.alert("Missing Info", "Please fill title and instructions."); return; }
@@ -140,52 +142,46 @@ export default function TeacherHomeworkScreen() {
       />
 
       {/* Create Form Modal */}
-      <Modal visible={showForm} animationType="slide" transparent onRequestClose={() => setShowForm(false)}>
-        <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={{ flex: 1 }}>
-          <View style={styles.modalOverlay}>
-            <ScrollView keyboardShouldPersistTaps="handled">
-              <View style={[styles.modalCard, { backgroundColor: colors.card }]}>
-                <View style={styles.modalHeader}>
-                  <Text style={[styles.modalTitle, { color: colors.foreground }]}>Create Homework</Text>
-                  <Pressable onPress={() => setShowForm(false)}><Ionicons name="close" size={22} color={colors.foreground} /></Pressable>
-                </View>
-
-                <Text style={[styles.label, { color: colors.mutedForeground }]}>TITLE</Text>
-                <TextInput style={[styles.input, { backgroundColor: colors.muted, color: colors.foreground, borderColor: colors.border }]} placeholder="Homework title" placeholderTextColor={colors.mutedForeground} value={title} onChangeText={setTitle} returnKeyType="next" />
-
-                <Text style={[styles.label, { color: colors.mutedForeground }]}>SUBJECT</Text>
-                <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 4 }}>
-                  {SUBJECTS.map((s) => (
-                    <Pressable key={s} onPress={() => setSubject(s)} style={[styles.chip, { backgroundColor: subject === s ? SUBJECT_COLORS[s] ?? colors.primary : colors.muted }]}>
-                      <Text style={[styles.chipText, { color: subject === s ? "#fff" : colors.mutedForeground }]}>{s}</Text>
-                    </Pressable>
-                  ))}
-                </ScrollView>
-
-                <Text style={[styles.label, { color: colors.mutedForeground }]}>INSTRUCTIONS</Text>
-                <TextInput style={[styles.input, styles.multiline, { backgroundColor: colors.muted, color: colors.foreground, borderColor: colors.border }]} placeholder="Describe the task..." placeholderTextColor={colors.mutedForeground} value={instructions} onChangeText={setInstructions} multiline numberOfLines={4} />
-
-                <Text style={[styles.label, { color: colors.mutedForeground }]}>DUE DATE</Text>
-                <SimpleDatePicker value={dueDate} onChange={setDueDate} />
-                <View style={[styles.datePreview, { backgroundColor: colors.primary + "18" }]}>
-                  <Ionicons name="calendar" size={14} color={colors.primary} />
-                  <Text style={[styles.datePreviewText, { color: colors.primary }]}>
-                    Due: {dueDate.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", year: "numeric" })}
-                  </Text>
-                </View>
-
-                <View style={styles.quickDates}>
-                  {[{ label: "+1 day", days: 1 }, { label: "+3 days", days: 3 }, { label: "+1 week", days: 7 }, { label: "+2 weeks", days: 14 }].map(({ label, days }) => (
-                    <Pressable key={label} onPress={() => setDueDate(new Date(Date.now() + days * 24 * 60 * 60 * 1000))} style={[styles.quickBtn, { backgroundColor: colors.muted }]}>
-                      <Text style={[styles.quickBtnText, { color: colors.primary }]}>{label}</Text>
-                    </Pressable>
-                  ))}
-                </View>
-
-                <Pressable onPress={handleCreate} style={[styles.createBtn, { backgroundColor: colors.green }]}>
-                  <Text style={styles.createBtnText}>Assign to Class 4S</Text>
-                </Pressable>
+      <Modal visible={showForm} animationType="slide" transparent onRequestClose={closeForm}>
+        <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={{ flex: 1, justifyContent: "flex-end" }}>
+          <Pressable style={StyleSheet.absoluteFillObject} onPress={closeForm} />
+          <View style={[styles.modalCard, { backgroundColor: colors.card }]}>
+            <View style={[styles.handle, { backgroundColor: colors.border }]} />
+            <Text style={[styles.modalTitle, { color: colors.foreground }]}>Create Homework</Text>
+            <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} style={{ maxHeight: 500 }}>
+              <Text style={[styles.label, { color: colors.mutedForeground }]}>TITLE</Text>
+              <TextInput style={[styles.input, { backgroundColor: colors.muted, color: colors.foreground, borderColor: colors.border }]} placeholder="Homework title" placeholderTextColor={colors.mutedForeground} value={title} onChangeText={setTitle} returnKeyType="next" />
+              <Text style={[styles.label, { color: colors.mutedForeground }]}>SUBJECT</Text>
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 4 }}>
+                {SUBJECTS.map((s) => (
+                  <Pressable key={s} onPress={() => setSubject(s)} style={[styles.chip, { backgroundColor: subject === s ? SUBJECT_COLORS[s] ?? colors.primary : colors.muted }]}>
+                    <Text style={[styles.chipText, { color: subject === s ? "#fff" : colors.mutedForeground }]}>{s}</Text>
+                  </Pressable>
+                ))}
+              </ScrollView>
+              <Text style={[styles.label, { color: colors.mutedForeground }]}>INSTRUCTIONS</Text>
+              <TextInput style={[styles.input, styles.multiline, { backgroundColor: colors.muted, color: colors.foreground, borderColor: colors.border }]} placeholder="Describe the task..." placeholderTextColor={colors.mutedForeground} value={instructions} onChangeText={setInstructions} multiline numberOfLines={4} />
+              <Text style={[styles.label, { color: colors.mutedForeground }]}>DUE DATE</Text>
+              <SimpleDatePicker value={dueDate} onChange={setDueDate} />
+              <View style={[styles.datePreview, { backgroundColor: colors.primary + "18" }]}>
+                <Ionicons name="calendar" size={14} color={colors.primary} />
+                <Text style={[styles.datePreviewText, { color: colors.primary }]}>
+                  Due: {dueDate.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", year: "numeric" })}
+                </Text>
               </View>
+              <View style={styles.quickDates}>
+                {[{ label: "+1 day", days: 1 }, { label: "+3 days", days: 3 }, { label: "+1 week", days: 7 }, { label: "+2 weeks", days: 14 }].map(({ label, days }) => (
+                  <Pressable key={label} onPress={() => setDueDate(new Date(Date.now() + days * 24 * 60 * 60 * 1000))} style={[styles.quickBtn, { backgroundColor: colors.muted }]}>
+                    <Text style={[styles.quickBtnText, { color: colors.primary }]}>{label}</Text>
+                  </Pressable>
+                ))}
+              </View>
+              <Pressable onPress={handleCreate} style={[styles.createBtn, { backgroundColor: colors.green }]}>
+                <Text style={styles.createBtnText}>Assign to Class 4S</Text>
+              </Pressable>
+              <Pressable onPress={closeForm} style={[styles.cancelBtn, { backgroundColor: colors.muted }]}>
+                <Text style={{ color: colors.mutedForeground, fontFamily: "Inter_600SemiBold", fontSize: 14 }}>Cancel</Text>
+              </Pressable>
             </ScrollView>
           </View>
         </KeyboardAvoidingView>
@@ -193,33 +189,36 @@ export default function TeacherHomeworkScreen() {
 
       {/* Submissions Modal */}
       <Modal visible={!!selectedHw} animationType="slide" transparent onRequestClose={() => setSelectedHw(null)}>
-        <View style={styles.modalOverlay}>
-          <View style={[styles.modalCard, { backgroundColor: colors.card }]}>
-            <View style={styles.modalHeader}>
-              <Text style={[styles.modalTitle, { color: colors.foreground }]}>Submissions</Text>
-              <Pressable onPress={() => setSelectedHw(null)}><Ionicons name="close" size={22} color={colors.foreground} /></Pressable>
-            </View>
+        <Pressable style={styles.overlay} onPress={() => setSelectedHw(null)}>
+          <Pressable style={[styles.modalCard, { backgroundColor: colors.card }]} onPress={() => {}}>
+            <View style={[styles.handle, { backgroundColor: colors.border }]} />
+            <Text style={[styles.modalTitle, { color: colors.foreground }]}>Submissions</Text>
             <Text style={[styles.hwTitleInModal, { color: colors.mutedForeground }]}>{selectedHw?.title}</Text>
-            {(selectedHw?.submissions.length ?? 0) === 0 ? (
-              <Text style={[styles.noSub, { color: colors.mutedForeground }]}>No submissions yet.</Text>
-            ) : (
-              selectedHw?.submissions.map((sub) => (
-                <View key={sub.studentId} style={[styles.subRow, { backgroundColor: colors.muted }]}>
-                  <Ionicons name="checkmark-circle" size={20} color={colors.success} />
-                  <View style={{ flex: 1, marginLeft: 10 }}>
-                    <Text style={[styles.subName, { color: colors.foreground }]}>{sub.studentName}</Text>
-                    {sub.note ? <Text style={[styles.subNote, { color: colors.mutedForeground }]}>{sub.note}</Text> : null}
-                    <Text style={[styles.subTime, { color: colors.mutedForeground }]}>{new Date(sub.submittedAt).toLocaleDateString()}</Text>
+            <ScrollView style={{ maxHeight: 300 }} showsVerticalScrollIndicator={false}>
+              {(selectedHw?.submissions.length ?? 0) === 0 ? (
+                <Text style={[styles.noSub, { color: colors.mutedForeground }]}>No submissions yet.</Text>
+              ) : (
+                selectedHw?.submissions.map((sub) => (
+                  <View key={sub.studentId} style={[styles.subRow, { backgroundColor: colors.muted }]}>
+                    <Ionicons name="checkmark-circle" size={20} color={colors.success} />
+                    <View style={{ flex: 1, marginLeft: 10 }}>
+                      <Text style={[styles.subName, { color: colors.foreground }]}>{sub.studentName}</Text>
+                      {sub.note ? <Text style={[styles.subNote, { color: colors.mutedForeground }]}>{sub.note}</Text> : null}
+                      <Text style={[styles.subTime, { color: colors.mutedForeground }]}>{new Date(sub.submittedAt).toLocaleDateString()}</Text>
+                    </View>
                   </View>
-                </View>
-              ))
-            )}
+                ))
+              )}
+            </ScrollView>
             <Pressable onPress={() => handleDelete(selectedHw?.id ?? "")} style={[styles.deleteBtn, { backgroundColor: colors.destructive + "18", marginTop: 12 }]}>
               <Ionicons name="trash-outline" size={16} color={colors.destructive} />
               <Text style={[styles.deleteBtnText, { color: colors.destructive }]}>Delete Homework</Text>
             </Pressable>
-          </View>
-        </View>
+            <Pressable onPress={() => setSelectedHw(null)} style={[styles.cancelBtn, { backgroundColor: colors.muted, marginTop: 10 }]}>
+              <Text style={{ color: colors.mutedForeground, fontFamily: "Inter_600SemiBold", fontSize: 14 }}>Close</Text>
+            </Pressable>
+          </Pressable>
+        </Pressable>
       </Modal>
     </View>
   );
@@ -243,10 +242,10 @@ const styles = StyleSheet.create({
   hwDue: { fontSize: 12, fontFamily: "Inter_500Medium" },
   empty: { alignItems: "center", paddingTop: 60, gap: 12 },
   emptyText: { fontSize: 15, fontFamily: "Inter_500Medium" },
-  modalOverlay: { flex: 1, backgroundColor: "rgba(0,0,0,0.4)", justifyContent: "flex-end" },
+  overlay: { flex: 1, backgroundColor: "rgba(0,0,0,0.45)", justifyContent: "flex-end" },
+  handle: { width: 44, height: 5, borderRadius: 3, alignSelf: "center", marginBottom: 16 },
   modalCard: { borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 24, paddingBottom: 40 },
-  modalHeader: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 16 },
-  modalTitle: { fontSize: 20, fontFamily: "Inter_700Bold" },
+  modalTitle: { fontSize: 20, fontFamily: "Inter_700Bold", marginBottom: 14 },
   label: { fontSize: 11, fontFamily: "Inter_700Bold", marginBottom: 6, marginTop: 12, letterSpacing: 0.5 },
   input: { borderRadius: 12, borderWidth: 1, padding: 12, fontSize: 14, fontFamily: "Inter_400Regular", marginBottom: 4 },
   multiline: { minHeight: 80, textAlignVertical: "top" },
@@ -259,6 +258,7 @@ const styles = StyleSheet.create({
   quickBtnText: { fontSize: 12, fontFamily: "Inter_600SemiBold" },
   createBtn: { borderRadius: 14, paddingVertical: 15, alignItems: "center", marginTop: 16 },
   createBtnText: { color: "#fff", fontSize: 15, fontFamily: "Inter_700Bold" },
+  cancelBtn: { borderRadius: 14, paddingVertical: 14, alignItems: "center", marginTop: 10 },
   hwTitleInModal: { fontSize: 14, fontFamily: "Inter_400Regular", marginBottom: 12 },
   noSub: { fontSize: 14, fontFamily: "Inter_400Regular", textAlign: "center", paddingVertical: 20 },
   subRow: { flexDirection: "row", alignItems: "flex-start", borderRadius: 12, padding: 12, marginBottom: 8 },
