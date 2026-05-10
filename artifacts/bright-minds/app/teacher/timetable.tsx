@@ -10,12 +10,17 @@ import { useData } from "@/contexts/DataContext";
 import { useColors } from "@/hooks/useColors";
 import { DAYS, SUBJECT_COLORS, SUBJECTS, TimetableEntry } from "@/data/seedData";
 
+const SUBJECT_CHIP_COLORS = [
+  "#6366F1", "#22C55E", "#0EA5E9", "#F59E0B", "#A855F7",
+  "#EF4444", "#EC4899", "#14B8A6", "#F97316", "#84CC16",
+];
+
 function genId() { return Date.now().toString() + Math.random().toString(36).substr(2, 9); }
 
 export default function TeacherTimetableScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
-  const { timetable, updateTimetable } = useData();
+  const { timetable, updateTimetable, customSubjects, addCustomSubject } = useData();
 
   const [activeDay, setActiveDay] = useState(DAYS[0]);
   const [showForm, setShowForm] = useState(false);
@@ -26,13 +31,35 @@ export default function TeacherTimetableScreen() {
   const [room, setRoom] = useState("");
   const teacherRef = useRef<TextInput>(null);
   const roomRef = useRef<TextInput>(null);
+  const [showCustomInput, setShowCustomInput] = useState(false);
+  const [customSubjectInput, setCustomSubjectInput] = useState("");
+  const customSubjectRef = useRef<TextInput>(null);
+
+  const allSubjects = [...SUBJECTS, ...customSubjects];
+
+  const getSubjectColor = (s: string) => {
+    if (SUBJECT_COLORS[s]) return SUBJECT_COLORS[s];
+    const idx = customSubjects.indexOf(s);
+    return SUBJECT_CHIP_COLORS[idx % SUBJECT_CHIP_COLORS.length];
+  };
+
+  const confirmCustomSubject = () => {
+    const val = customSubjectInput.trim();
+    if (!val) { setShowCustomInput(false); return; }
+    addCustomSubject(val);
+    setSubject(val);
+    setCustomSubjectInput("");
+    setShowCustomInput(false);
+    Keyboard.dismiss();
+  };
 
   const topPt = insets.top + (Platform.OS === "web" ? 67 : 0);
   const botPt = insets.bottom + (Platform.OS === "web" ? 34 : 90);
   const dayEntries = timetable.filter((t) => t.day === activeDay).sort((a, b) => a.time.localeCompare(b.time));
 
   const openAdd = () => {
-    setEditEntry(null); setSubject(SUBJECTS[0]); setTime(""); setTeacher(""); setRoom("");
+    setEditEntry(null); setSubject(allSubjects[0] ?? SUBJECTS[0]); setTime(""); setTeacher(""); setRoom("");
+    setShowCustomInput(false); setCustomSubjectInput("");
     setShowForm(true);
   };
 
@@ -45,9 +72,9 @@ export default function TeacherTimetableScreen() {
     if (!time.trim() || !teacher.trim() || !room.trim()) { Alert.alert("Missing Info", "Please fill in all fields."); return; }
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     if (editEntry) {
-      updateTimetable(timetable.map((t) => t.id === editEntry.id ? { ...t, subject, time: time.trim(), teacher: teacher.trim(), room: room.trim(), color: SUBJECT_COLORS[subject] ?? colors.primary } : t));
+      updateTimetable(timetable.map((t) => t.id === editEntry.id ? { ...t, subject, time: time.trim(), teacher: teacher.trim(), room: room.trim(), color: getSubjectColor(subject) } : t));
     } else {
-      const newEntry: TimetableEntry = { id: genId(), day: activeDay, subject, time: time.trim(), teacher: teacher.trim(), room: room.trim(), color: SUBJECT_COLORS[subject] ?? colors.primary };
+      const newEntry: TimetableEntry = { id: genId(), day: activeDay, subject, time: time.trim(), teacher: teacher.trim(), room: room.trim(), color: getSubjectColor(subject) };
       updateTimetable([...timetable, newEntry]);
     }
     setShowForm(false); setTime(""); setTeacher(""); setRoom("");
@@ -118,13 +145,43 @@ export default function TeacherTimetableScreen() {
             <Text style={[styles.modalTitle, { color: colors.foreground }]}>{editEntry ? "Edit Class" : `Add Class — ${activeDay}`}</Text>
 
             <Text style={[styles.label, { color: colors.mutedForeground }]}>SUBJECT</Text>
-            <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-              {SUBJECTS.map((s) => (
-                <Pressable key={s} onPress={() => setSubject(s)} style={[styles.chip, { backgroundColor: subject === s ? SUBJECT_COLORS[s] ?? colors.primary : colors.muted }]}>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} showsVerticalScrollIndicator={false}>
+              {allSubjects.map((s) => (
+                <Pressable key={s} onPress={() => { setSubject(s); setShowCustomInput(false); }}
+                  style={[styles.chip, { backgroundColor: subject === s ? getSubjectColor(s) : colors.muted }]}>
                   <Text style={[styles.chipText, { color: subject === s ? "#fff" : colors.mutedForeground }]}>{s}</Text>
                 </Pressable>
               ))}
+              <Pressable
+                onPress={() => { setShowCustomInput(true); setTimeout(() => customSubjectRef.current?.focus(), 100); }}
+                style={[styles.chip, { backgroundColor: showCustomInput ? colors.primary : colors.muted, borderWidth: 1.5, borderColor: colors.primary, borderStyle: "dashed" }]}
+              >
+                <Ionicons name="add" size={13} color={showCustomInput ? "#fff" : colors.primary} />
+                <Text style={[styles.chipText, { color: showCustomInput ? "#fff" : colors.primary }]}>New</Text>
+              </Pressable>
             </ScrollView>
+
+            {showCustomInput && (
+              <View style={[styles.customInputRow, { backgroundColor: colors.muted, borderColor: colors.primary }]}>
+                <TextInput
+                  ref={customSubjectRef}
+                  style={[styles.customInput, { color: colors.foreground }]}
+                  placeholder="e.g. Drama, Music, Swimming…"
+                  placeholderTextColor={colors.mutedForeground}
+                  value={customSubjectInput}
+                  onChangeText={setCustomSubjectInput}
+                  autoCapitalize="words"
+                  returnKeyType="done"
+                  onSubmitEditing={confirmCustomSubject}
+                />
+                <Pressable onPress={confirmCustomSubject} style={[styles.customAddBtn, { backgroundColor: colors.primary }]}>
+                  <Text style={styles.customAddBtnText}>Add</Text>
+                </Pressable>
+                <Pressable onPress={() => { setShowCustomInput(false); setCustomSubjectInput(""); Keyboard.dismiss(); }} style={styles.customCancelBtn}>
+                  <Ionicons name="close" size={16} color={colors.mutedForeground} />
+                </Pressable>
+              </View>
+            )}
 
             <Text style={[styles.label, { color: colors.mutedForeground }]}>TIME (e.g. 8:00 - 8:45)</Text>
             <TextInput style={[styles.input, { backgroundColor: colors.muted, color: colors.foreground, borderColor: colors.border }]} placeholder="8:00 - 8:45" placeholderTextColor={colors.mutedForeground} value={time} onChangeText={setTime} returnKeyType="next" onSubmitEditing={() => teacherRef.current?.focus()} />
@@ -174,4 +231,9 @@ const styles = StyleSheet.create({
   input: { borderRadius: 12, borderWidth: 1, padding: 12, fontSize: 14, fontFamily: "Inter_400Regular" },
   createBtn: { borderRadius: 14, paddingVertical: 15, alignItems: "center", marginTop: 20 },
   createBtnText: { color: "#fff", fontSize: 15, fontFamily: "Inter_700Bold" },
+  customInputRow: { flexDirection: "row", alignItems: "center", borderRadius: 12, borderWidth: 1.5, paddingHorizontal: 10, paddingVertical: 6, marginTop: 8, gap: 6 },
+  customInput: { flex: 1, fontSize: 14, fontFamily: "Inter_400Regular", paddingVertical: 4 },
+  customAddBtn: { borderRadius: 8, paddingHorizontal: 14, paddingVertical: 7 },
+  customAddBtnText: { color: "#fff", fontSize: 13, fontFamily: "Inter_700Bold" },
+  customCancelBtn: { padding: 4 },
 });

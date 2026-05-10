@@ -37,6 +37,7 @@ interface DataContextType {
   lessonStreak: number;
   quizResults: QuizResult[];
   grades: GradeConfig[];
+  customSubjects: string[];
   addHomework: (hw: Homework) => void;
   removeHomework: (id: string) => void;
   addQuiz: (quiz: Quiz) => void;
@@ -59,6 +60,7 @@ interface DataContextType {
   addQuizResult: (result: QuizResult) => void;
   getWeakSubject: (studentId: string) => string;
   addGrade: (grade: GradeConfig) => void;
+  addCustomSubject: (subject: string) => void;
 }
 
 const DataContext = createContext<DataContextType | null>(null);
@@ -75,6 +77,7 @@ const KEYS = {
   lessonStreak: "@bm_lesson_streak",
   quizResults: "@bm_quiz_results",
   grades: "@bm_grades",
+  customSubjects: "@bm_custom_subjects",
 };
 
 export function DataProvider({ children }: { children: React.ReactNode }) {
@@ -89,13 +92,14 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
   const [lessonStreak, setLessonStreak] = useState(0);
   const [quizResults, setQuizResults] = useState<QuizResult[]>([]);
   const [grades, setGrades] = useState<GradeConfig[]>(GRADE_STRUCTURE);
+  const [customSubjects, setCustomSubjects] = useState<string[]>([]);
 
   useEffect(() => {
     const load = async () => {
       try {
         const keys = Object.values(KEYS);
         const vals = await Promise.all(keys.map((k) => AsyncStorage.getItem(k)));
-        const [qRaw, hwRaw, ttRaw, wpRaw, stRaw, tcRaw, regRaw, clRaw, lsRaw, qrRaw, grRaw] = vals;
+        const [qRaw, hwRaw, ttRaw, wpRaw, stRaw, tcRaw, regRaw, clRaw, lsRaw, qrRaw, grRaw, csRaw] = vals;
         if (qRaw) setQuizzes(JSON.parse(qRaw));
         if (hwRaw) setHomework(JSON.parse(hwRaw));
         if (ttRaw) setTimetable(JSON.parse(ttRaw));
@@ -110,6 +114,7 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
         if (lsRaw) setLessonStreak(JSON.parse(lsRaw));
         if (qrRaw) setQuizResults(JSON.parse(qrRaw));
         if (grRaw) setGrades(JSON.parse(grRaw));
+        if (csRaw) setCustomSubjects(JSON.parse(csRaw));
       } catch (_) {}
     };
     load();
@@ -246,19 +251,30 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
     });
   }, []);
 
+  const addCustomSubject = useCallback((subject: string) => {
+    const trimmed = subject.trim();
+    if (!trimmed) return;
+    setCustomSubjects((prev) => {
+      if (prev.includes(trimmed)) return prev;
+      const u = [...prev, trimmed];
+      persist(KEYS.customSubjects, u);
+      return u;
+    });
+  }, []);
+
   const leaderboard = [...students].sort((a, b) => b.points - a.points).map((s, i) => ({ ...s, rank: i + 1 }));
 
   return (
     <DataContext.Provider value={{
       quizzes, homework, timetable, challenges: SEED_CHALLENGES, aiCards: SEED_AI_LEARNING,
       aiLessons: SEED_AI_LESSONS, weeklyPlans, students, teachers, registrations, leaderboard,
-      completedLessons, lessonStreak, quizResults, grades,
+      completedLessons, lessonStreak, quizResults, grades, customSubjects,
       addHomework, removeHomework, addQuiz, removeQuiz, updateQuiz, submitHomework,
       addWeeklyPlan, updateTimetable, getTodayTimetable,
       addStudent, removeStudent, updateStudent,
       addTeacher, removeTeacher, updateTeacher,
       addRegistration, approveRegistration, rejectRegistration,
-      addCompletedLesson, addQuizResult, getWeakSubject, addGrade,
+      addCompletedLesson, addQuizResult, getWeakSubject, addGrade, addCustomSubject,
     }}>
       {children}
     </DataContext.Provider>
