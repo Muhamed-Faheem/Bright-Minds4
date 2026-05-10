@@ -1,8 +1,8 @@
 import { Ionicons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
-import React, { useState } from "react";
+import React, { useRef, useState } from "react";
 import {
-  Alert, FlatList, Modal, Platform, Pressable, ScrollView,
+  Alert, FlatList, Keyboard, Modal, Platform, Pressable, ScrollView,
   StyleSheet, Text, TextInput, View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -22,6 +22,7 @@ export default function AdminTeachersScreen() {
   const [editMode, setEditMode] = useState(false);
   const [name, setName] = useState("");
   const [username, setUsername] = useState("");
+  const usernameRef = useRef<TextInput>(null);
   const [password, setPassword] = useState("teacher123");
   const [subject, setSubject] = useState(SUBJECTS[0]);
   const [gradeVal, setGradeVal] = useState("4");
@@ -128,9 +129,9 @@ export default function AdminTeachersScreen() {
               </ScrollView>
 
               <Text style={[styles.label, { color: colors.mutedForeground }]}>FULL NAME</Text>
-              <TextInput style={[styles.input, { backgroundColor: colors.muted, color: colors.foreground, borderColor: colors.border }]} placeholder="Teacher name" placeholderTextColor={colors.mutedForeground} value={name} onChangeText={setName} />
+              <TextInput style={[styles.input, { backgroundColor: colors.muted, color: colors.foreground, borderColor: colors.border }]} placeholder="Teacher name" placeholderTextColor={colors.mutedForeground} value={name} onChangeText={setName} returnKeyType="next" onSubmitEditing={() => usernameRef.current?.focus()} />
               <Text style={[styles.label, { color: colors.mutedForeground }]}>USERNAME</Text>
-              <TextInput style={[styles.input, { backgroundColor: colors.muted, color: colors.foreground, borderColor: colors.border }]} placeholder="username" placeholderTextColor={colors.mutedForeground} value={username} onChangeText={setUsername} autoCapitalize="none" />
+              <TextInput ref={usernameRef} style={[styles.input, { backgroundColor: colors.muted, color: colors.foreground, borderColor: colors.border }]} placeholder="username" placeholderTextColor={colors.mutedForeground} value={username} onChangeText={setUsername} autoCapitalize="none" returnKeyType="done" onSubmitEditing={Keyboard.dismiss} />
 
               <Text style={[styles.label, { color: colors.mutedForeground }]}>SUBJECT</Text>
               <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 8 }}>

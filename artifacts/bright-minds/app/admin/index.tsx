@@ -3,7 +3,7 @@ import * as Haptics from "expo-haptics";
 import { router } from "expo-router";
 import React, { useState } from "react";
 import {
-  Alert, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View,
+  Alert, Keyboard, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAuth } from "@/contexts/AuthContext";
@@ -282,7 +282,8 @@ export default function AdminDashboard() {
             <TextInput
               style={[styles.pwInput, { backgroundColor: colors.muted, color: colors.foreground, borderColor: colors.border }]}
               placeholder="e.g. 7" placeholderTextColor={colors.mutedForeground}
-              value={newGradeNum} onChangeText={setNewGradeNum} keyboardType="numeric" />
+              value={newGradeNum} onChangeText={setNewGradeNum} keyboardType="numeric"
+              returnKeyType="done" onSubmitEditing={Keyboard.dismiss} />
 
             <Text style={[styles.fieldLabel, { color: colors.mutedForeground, marginTop: 14 }]}>ADD CLASSES</Text>
             <View style={{ flexDirection: "row", gap: 8, alignItems: "center" }}>
@@ -290,7 +291,8 @@ export default function AdminDashboard() {
                 style={[styles.pwInput, { flex: 1, backgroundColor: colors.muted, color: colors.foreground, borderColor: colors.border }]}
                 placeholder={`e.g. ${newGradeNum || "7"}A`} placeholderTextColor={colors.mutedForeground}
                 value={newClassInput} onChangeText={setNewClassInput}
-                autoCapitalize="characters" returnKeyType="done" onSubmitEditing={addClassToGrade} />
+                autoCapitalize="characters" returnKeyType="done"
+                onSubmitEditing={() => { addClassToGrade(); }} />
               <Pressable onPress={addClassToGrade} style={[styles.addClassBtn, { backgroundColor: "#EF4444" }]}>
                 <Ionicons name="add" size={20} color="#fff" />
               </Pressable>

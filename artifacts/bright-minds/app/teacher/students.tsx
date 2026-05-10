@@ -1,8 +1,8 @@
 import { Ionicons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
-import React, { useState } from "react";
+import React, { useRef, useState } from "react";
 import {
-  Alert, FlatList, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View,
+  Alert, FlatList, Keyboard, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useData } from "@/contexts/DataContext";
@@ -29,6 +29,7 @@ export default function TeacherStudentsScreen() {
   const [avatar, setAvatar] = useState("🧑");
   const [gradeVal, setGradeVal] = useState("4");
   const [classVal, setClassVal] = useState("4S");
+  const usernameRef = useRef<TextInput>(null);
 
   const topPt = insets.top + (Platform.OS === "web" ? 67 : 0);
   const botPt = insets.bottom + (Platform.OS === "web" ? 34 : 90);
@@ -220,10 +221,10 @@ export default function TeacherStudentsScreen() {
               </ScrollView>
 
               <Text style={[styles.sectionLabel, { color: colors.mutedForeground }]}>FULL NAME</Text>
-              <TextInput style={[styles.input, { backgroundColor: colors.muted, color: colors.foreground, borderColor: colors.border }]} placeholder="Student name" placeholderTextColor={colors.mutedForeground} value={name} onChangeText={setName} />
+              <TextInput style={[styles.input, { backgroundColor: colors.muted, color: colors.foreground, borderColor: colors.border }]} placeholder="Student name" placeholderTextColor={colors.mutedForeground} value={name} onChangeText={setName} returnKeyType="next" onSubmitEditing={() => usernameRef.current?.focus()} />
 
               <Text style={[styles.sectionLabel, { color: colors.mutedForeground }]}>USERNAME</Text>
-              <TextInput style={[styles.input, { backgroundColor: colors.muted, color: colors.foreground, borderColor: colors.border }]} placeholder="username" placeholderTextColor={colors.mutedForeground} value={username} onChangeText={setUsername} autoCapitalize="none" />
+              <TextInput ref={usernameRef} style={[styles.input, { backgroundColor: colors.muted, color: colors.foreground, borderColor: colors.border }]} placeholder="username" placeholderTextColor={colors.mutedForeground} value={username} onChangeText={setUsername} autoCapitalize="none" returnKeyType="done" onSubmitEditing={Keyboard.dismiss} />
 
               {!editMode && (
                 <>

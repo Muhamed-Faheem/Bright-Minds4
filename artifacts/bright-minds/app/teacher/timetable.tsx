@@ -1,9 +1,10 @@
 import { Ionicons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
-import React, { useState } from "react";
+import React, { useRef, useState } from "react";
 import {
-  Alert, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View,
+  Alert, Keyboard, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View,
 } from "react-native";
+
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useData } from "@/contexts/DataContext";
 import { useColors } from "@/hooks/useColors";
@@ -23,6 +24,8 @@ export default function TeacherTimetableScreen() {
   const [time, setTime] = useState("");
   const [teacher, setTeacher] = useState("");
   const [room, setRoom] = useState("");
+  const teacherRef = useRef<TextInput>(null);
+  const roomRef = useRef<TextInput>(null);
 
   const topPt = insets.top + (Platform.OS === "web" ? 67 : 0);
   const botPt = insets.bottom + (Platform.OS === "web" ? 34 : 90);
@@ -124,13 +127,13 @@ export default function TeacherTimetableScreen() {
             </ScrollView>
 
             <Text style={[styles.label, { color: colors.mutedForeground }]}>TIME (e.g. 8:00 - 8:45)</Text>
-            <TextInput style={[styles.input, { backgroundColor: colors.muted, color: colors.foreground, borderColor: colors.border }]} placeholder="8:00 - 8:45" placeholderTextColor={colors.mutedForeground} value={time} onChangeText={setTime} />
+            <TextInput style={[styles.input, { backgroundColor: colors.muted, color: colors.foreground, borderColor: colors.border }]} placeholder="8:00 - 8:45" placeholderTextColor={colors.mutedForeground} value={time} onChangeText={setTime} returnKeyType="next" onSubmitEditing={() => teacherRef.current?.focus()} />
 
             <Text style={[styles.label, { color: colors.mutedForeground }]}>TEACHER NAME</Text>
-            <TextInput style={[styles.input, { backgroundColor: colors.muted, color: colors.foreground, borderColor: colors.border }]} placeholder="Mr./Ms. Name" placeholderTextColor={colors.mutedForeground} value={teacher} onChangeText={setTeacher} />
+            <TextInput ref={teacherRef} style={[styles.input, { backgroundColor: colors.muted, color: colors.foreground, borderColor: colors.border }]} placeholder="Mr./Ms. Name" placeholderTextColor={colors.mutedForeground} value={teacher} onChangeText={setTeacher} returnKeyType="next" onSubmitEditing={() => roomRef.current?.focus()} />
 
             <Text style={[styles.label, { color: colors.mutedForeground }]}>ROOM</Text>
-            <TextInput style={[styles.input, { backgroundColor: colors.muted, color: colors.foreground, borderColor: colors.border }]} placeholder="Room 101" placeholderTextColor={colors.mutedForeground} value={room} onChangeText={setRoom} />
+            <TextInput ref={roomRef} style={[styles.input, { backgroundColor: colors.muted, color: colors.foreground, borderColor: colors.border }]} placeholder="Room 101" placeholderTextColor={colors.mutedForeground} value={room} onChangeText={setRoom} returnKeyType="done" onSubmitEditing={Keyboard.dismiss} />
 
             <Pressable onPress={handleSave} style={[styles.createBtn, { backgroundColor: colors.sky }]}>
               <Text style={styles.createBtnText}>{editEntry ? "Save Changes" : "Add to Timetable"}</Text>

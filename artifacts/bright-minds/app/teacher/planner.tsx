@@ -1,16 +1,8 @@
 import { Ionicons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
-import React, { useState } from "react";
+import React, { useRef, useState } from "react";
 import {
-  Alert,
-  Modal,
-  Platform,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
+  Alert, Keyboard, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAuth } from "@/contexts/AuthContext";
@@ -37,6 +29,8 @@ export default function PlannerScreen() {
   const [objectives, setObjectives] = useState("");
   const [reminders, setReminders] = useState("");
   const [planDay, setPlanDay] = useState(DAYS[0]);
+  const objectivesRef = useRef<TextInput>(null);
+  const remindersRef = useRef<TextInput>(null);
 
   const topPt = insets.top + (Platform.OS === "web" ? 67 : 0);
   const botPt = insets.bottom + (Platform.OS === "web" ? 34 : 90);
@@ -173,10 +167,13 @@ export default function PlannerScreen() {
               placeholderTextColor={colors.mutedForeground}
               value={topic}
               onChangeText={setTopic}
+              returnKeyType="next"
+              onSubmitEditing={() => objectivesRef.current?.focus()}
             />
 
             <Text style={[styles.label, { color: colors.mutedForeground }]}>LEARNING OBJECTIVES</Text>
             <TextInput
+              ref={objectivesRef}
               style={[styles.input, styles.multiline, { backgroundColor: colors.muted, color: colors.foreground, borderColor: colors.border }]}
               placeholder="What should students learn?"
               placeholderTextColor={colors.mutedForeground}
@@ -184,15 +181,19 @@ export default function PlannerScreen() {
               onChangeText={setObjectives}
               multiline
               numberOfLines={3}
+              blurOnSubmit={false}
             />
 
             <Text style={[styles.label, { color: colors.mutedForeground }]}>REMINDERS</Text>
             <TextInput
+              ref={remindersRef}
               style={[styles.input, { backgroundColor: colors.muted, color: colors.foreground, borderColor: colors.border }]}
               placeholder="Any reminders or notes?"
               placeholderTextColor={colors.mutedForeground}
               value={reminders}
               onChangeText={setReminders}
+              returnKeyType="done"
+              onSubmitEditing={Keyboard.dismiss}
             />
 
             <Pressable onPress={handleCreate} style={[styles.createBtn, { backgroundColor: colors.orange }]}>

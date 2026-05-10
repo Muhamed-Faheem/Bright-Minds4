@@ -1,10 +1,10 @@
 import { Ionicons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
 import { router } from "expo-router";
-import React, { useState } from "react";
+import React, { useRef, useState } from "react";
 import {
   ActivityIndicator, KeyboardAvoidingView, Platform, Pressable,
-  ScrollView, StyleSheet, Text, TextInput, View,
+  ScrollView, StyleSheet, Text, TextInput, TextInput as TI, View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAuth } from "@/contexts/AuthContext";
@@ -30,6 +30,7 @@ export default function LoginScreen() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const cfg = ROLE_CONFIG[role];
+  const passwordRef = useRef<TI>(null);
 
   const handleLogin = async () => {
     if (!username.trim() || !password.trim()) { setError("Please enter your username and password."); return; }
@@ -51,11 +52,16 @@ export default function LoginScreen() {
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
       >
+        {/* Header */}
         <View style={styles.header}>
           <View style={[styles.iconContainer, { backgroundColor: cfg.color }]}>
             <Text style={styles.iconEmoji}>🎓</Text>
+            <View style={styles.sparkle1}><Text style={{ fontSize: 12 }}>✨</Text></View>
           </View>
-          <Text style={[styles.appName, { color: cfg.color }]}>Abdul Ahad's School</Text>
+          <Text style={[styles.appName, { color: cfg.color }]}>Abdul's Bright Minds</Text>
+          <View style={[styles.schoolBadge, { backgroundColor: cfg.color + "18", borderColor: cfg.color + "44" }]}>
+            <Text style={[styles.schoolName, { color: cfg.color }]}>🏫 Gems OOD School</Text>
+          </View>
           <Text style={[styles.tagline, { color: colors.mutedForeground }]}>Grade 4 · Class 4S · Learn. Grow. Shine! ✨</Text>
         </View>
 
@@ -84,7 +90,8 @@ export default function LoginScreen() {
               <Ionicons name="person-outline" size={18} color={colors.mutedForeground} style={styles.inputIcon} />
               <TextInput style={[styles.input, { color: colors.foreground }]} placeholder="Enter your username"
                 placeholderTextColor={colors.mutedForeground} value={username} onChangeText={setUsername}
-                autoCapitalize="none" autoCorrect={false} />
+                autoCapitalize="none" autoCorrect={false}
+                returnKeyType="next" onSubmitEditing={() => passwordRef.current?.focus()} />
             </View>
           </View>
 
@@ -92,9 +99,10 @@ export default function LoginScreen() {
             <Text style={[styles.label, { color: colors.mutedForeground }]}>Password</Text>
             <View style={[styles.inputRow, { backgroundColor: colors.muted, borderColor: colors.border }]}>
               <Ionicons name="lock-closed-outline" size={18} color={colors.mutedForeground} style={styles.inputIcon} />
-              <TextInput style={[styles.input, { color: colors.foreground }]} placeholder="Enter your password"
+              <TextInput ref={passwordRef} style={[styles.input, { color: colors.foreground }]} placeholder="Enter your password"
                 placeholderTextColor={colors.mutedForeground} value={password} onChangeText={setPassword}
-                secureTextEntry={!showPassword} autoCapitalize="none" />
+                secureTextEntry={!showPassword} autoCapitalize="none"
+                returnKeyType="done" onSubmitEditing={handleLogin} />
               <Pressable onPress={() => setShowPassword((p) => !p)} style={styles.eyeBtn}>
                 <Ionicons name={showPassword ? "eye-off-outline" : "eye-outline"} size={18} color={colors.mutedForeground} />
               </Pressable>
@@ -114,7 +122,7 @@ export default function LoginScreen() {
             style={({ pressed }) => [styles.loginBtn, { backgroundColor: cfg.color }, pressed && { opacity: 0.85 }]}>
             {loading ? <ActivityIndicator color="#fff" /> : (
               <Text style={styles.loginBtnText}>
-                {role === "student" ? "Start Learning!" : role === "teacher" ? "Enter Portal" : role === "admin" ? "Admin Panel" : "View Progress"}
+                {role === "student" ? "Start Learning! 🚀" : role === "teacher" ? "Enter Portal 📋" : role === "admin" ? "Admin Panel 🔐" : "View Progress 📊"}
               </Text>
             )}
           </Pressable>
@@ -125,18 +133,23 @@ export default function LoginScreen() {
           <Text style={[styles.registerText, { color: colors.primary }]}>New? Register here — pending admin approval</Text>
         </Pressable>
 
-        <Text style={[styles.footer, { color: colors.mutedForeground }]}>Abdul Ahad's School — Grade 4S</Text>
+        <View style={styles.footerRow}>
+          <Text style={[styles.footer, { color: colors.mutedForeground }]}>Abdul's Bright Minds · Gems OOD School</Text>
+        </View>
       </ScrollView>
     </KeyboardAvoidingView>
   );
 }
 
 const styles = StyleSheet.create({
-  header: { alignItems: "center", marginBottom: 24, marginTop: 8 },
-  iconContainer: { width: 80, height: 80, borderRadius: 24, alignItems: "center", justifyContent: "center", marginBottom: 12, shadowOpacity: 0.3, shadowRadius: 12, shadowOffset: { width: 0, height: 4 }, elevation: 6 },
-  iconEmoji: { fontSize: 40 },
-  appName: { fontSize: 26, fontFamily: "Inter_700Bold", letterSpacing: -0.5, textAlign: "center" },
-  tagline: { fontSize: 13, fontFamily: "Inter_400Regular", marginTop: 4, textAlign: "center" },
+  header: { alignItems: "center", marginBottom: 20, marginTop: 8 },
+  iconContainer: { width: 88, height: 88, borderRadius: 26, alignItems: "center", justifyContent: "center", marginBottom: 12, shadowOpacity: 0.3, shadowRadius: 14, shadowOffset: { width: 0, height: 6 }, elevation: 8 },
+  iconEmoji: { fontSize: 44 },
+  sparkle1: { position: "absolute", top: 4, right: 6 },
+  appName: { fontSize: 28, fontFamily: "Inter_700Bold", letterSpacing: -0.5, textAlign: "center" },
+  schoolBadge: { flexDirection: "row", alignItems: "center", borderRadius: 20, borderWidth: 1, paddingHorizontal: 14, paddingVertical: 6, marginTop: 8 },
+  schoolName: { fontSize: 13, fontFamily: "Inter_700Bold", letterSpacing: 0.2 },
+  tagline: { fontSize: 12, fontFamily: "Inter_400Regular", marginTop: 6, textAlign: "center" },
   toggleContainer: { flexDirection: "row", borderRadius: 16, padding: 4, marginBottom: 20 },
   toggleBtn: { flex: 1, paddingVertical: 8, borderRadius: 12, alignItems: "center", gap: 2 },
   toggleEmoji: { fontSize: 16 },
@@ -156,5 +169,6 @@ const styles = StyleSheet.create({
   loginBtnText: { color: "#fff", fontSize: 16, fontFamily: "Inter_700Bold" },
   registerRow: { flexDirection: "row", alignItems: "center", gap: 6, justifyContent: "center", marginBottom: 12 },
   registerText: { fontSize: 13, fontFamily: "Inter_500Medium" },
+  footerRow: { alignItems: "center", gap: 2 },
   footer: { textAlign: "center", fontSize: 12, fontFamily: "Inter_400Regular" },
 });

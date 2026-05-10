@@ -150,7 +150,7 @@ export default function TeacherHomeworkScreen() {
             <Text style={[styles.modalTitle, { color: colors.foreground }]}>Create Homework</Text>
             <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} style={{ maxHeight: 500 }}>
               <Text style={[styles.label, { color: colors.mutedForeground }]}>TITLE</Text>
-              <TextInput style={[styles.input, { backgroundColor: colors.muted, color: colors.foreground, borderColor: colors.border }]} placeholder="Homework title" placeholderTextColor={colors.mutedForeground} value={title} onChangeText={setTitle} returnKeyType="next" />
+              <TextInput style={[styles.input, { backgroundColor: colors.muted, color: colors.foreground, borderColor: colors.border }]} placeholder="Homework title" placeholderTextColor={colors.mutedForeground} value={title} onChangeText={setTitle} returnKeyType="done" onSubmitEditing={Keyboard.dismiss} />
               <Text style={[styles.label, { color: colors.mutedForeground }]}>SUBJECT</Text>
               <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 4 }}>
                 {SUBJECTS.map((s) => (
