@@ -34,7 +34,7 @@ export default function LoginScreen() {
   const cfg = ROLE_CONFIG[role];
   const passwordRef = useRef<TI>(null);
 
-  const [iconTapCount, setIconTapCount] = useState(0);
+  const iconTapCountRef = useRef(0);
   const tapTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [showRecovery, setShowRecovery] = useState(false);
   const [recoveryPin, setRecoveryPin] = useState("");
@@ -53,17 +53,16 @@ export default function LoginScreen() {
   };
 
   const handleIconTap = () => {
-    const newCount = iconTapCount + 1;
-    setIconTapCount(newCount);
+    iconTapCountRef.current += 1;
     if (tapTimerRef.current) clearTimeout(tapTimerRef.current);
-    if (newCount >= 5) {
-      setIconTapCount(0);
+    if (iconTapCountRef.current >= 5) {
+      iconTapCountRef.current = 0;
       setRecoveryPin(""); setRecoveryError(""); setRecoverySuccess(false);
       setShowRecovery(true);
       Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy);
       return;
     }
-    tapTimerRef.current = setTimeout(() => setIconTapCount(0), 2000);
+    tapTimerRef.current = setTimeout(() => { iconTapCountRef.current = 0; }, 2000);
   };
 
   const handleRecovery = async () => {

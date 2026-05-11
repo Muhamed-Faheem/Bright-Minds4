@@ -35,19 +35,23 @@ export default function AdminStudentsScreen() {
   const [resetTarget, setResetTarget] = useState<Student | null>(null);
   const [resetPw, setResetPw] = useState("");
   const [resetPw2, setResetPw2] = useState("");
+  const [resetError, setResetError] = useState("");
+  const [resetSuccess, setResetSuccess] = useState(false);
   const resetPw2Ref = useRef<TextInput>(null);
+
+  const closeResetModal = () => { setResetTarget(null); setResetPw(""); setResetPw2(""); setResetError(""); setResetSuccess(false); };
 
   const handleResetPassword = async () => {
     if (!resetTarget) return;
-    if (resetPw.length < 4) { Alert.alert("Too short", "Password must be at least 4 characters."); return; }
-    if (resetPw !== resetPw2) { Alert.alert("Mismatch", "Passwords do not match."); return; }
+    setResetError("");
+    if (resetPw.length < 4) { setResetError("Password must be at least 4 characters."); return; }
+    if (resetPw !== resetPw2) { setResetError("Passwords do not match."); return; }
     const res = await adminResetPassword(resetTarget.username, resetPw);
     if (res.success) {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-      Alert.alert("✅ Done!", `Password for ${resetTarget.name} has been reset.`);
-      setResetTarget(null); setResetPw(""); setResetPw2("");
+      setResetSuccess(true);
     } else {
-      Alert.alert("Error", res.message);
+      setResetError(res.message);
     }
   };
 
@@ -144,33 +148,56 @@ export default function AdminStudentsScreen() {
       />
 
       {/* Reset Password Modal */}
-      <Modal visible={!!resetTarget} animationType="slide" transparent onRequestClose={() => setResetTarget(null)}>
-        <Pressable style={styles.overlay} onPress={() => setResetTarget(null)}>
+      <Modal visible={!!resetTarget} animationType="slide" transparent onRequestClose={closeResetModal}>
+        <Pressable style={styles.overlay} onPress={closeResetModal}>
           <Pressable style={[styles.modalCard, { backgroundColor: colors.card }]} onPress={() => {}}>
             <View style={[styles.handle, { backgroundColor: colors.border }]} />
             <Text style={[styles.modalTitle, { color: colors.foreground }]}>🔑 Reset Password</Text>
-            <Text style={{ color: colors.mutedForeground, fontSize: 13, fontFamily: "Inter_400Regular", marginBottom: 16 }}>
-              Set a new password for {resetTarget?.name} (@{resetTarget?.username})
-            </Text>
-            <Text style={[styles.label, { color: colors.mutedForeground }]}>NEW PASSWORD</Text>
-            <TextInput
-              style={[styles.input, { backgroundColor: colors.muted, color: colors.foreground, borderColor: colors.border }]}
-              placeholder="New password (min 4 chars)" placeholderTextColor={colors.mutedForeground}
-              value={resetPw} onChangeText={setResetPw} secureTextEntry autoCapitalize="none"
-              returnKeyType="next" onSubmitEditing={() => resetPw2Ref.current?.focus()} />
-            <Text style={[styles.label, { color: colors.mutedForeground }]}>CONFIRM PASSWORD</Text>
-            <TextInput
-              ref={resetPw2Ref}
-              style={[styles.input, { backgroundColor: colors.muted, color: colors.foreground, borderColor: colors.border }]}
-              placeholder="Repeat new password" placeholderTextColor={colors.mutedForeground}
-              value={resetPw2} onChangeText={setResetPw2} secureTextEntry autoCapitalize="none"
-              returnKeyType="done" onSubmitEditing={handleResetPassword} />
-            <Pressable onPress={handleResetPassword} style={[styles.submitBtn, { backgroundColor: "#F59E0B" }]}>
-              <Text style={styles.submitBtnText}>Reset Password</Text>
-            </Pressable>
-            <Pressable onPress={() => setResetTarget(null)} style={[styles.cancelBtn, { backgroundColor: colors.muted }]}>
-              <Text style={{ color: colors.mutedForeground, fontFamily: "Inter_600SemiBold", fontSize: 14 }}>Cancel</Text>
-            </Pressable>
+            {resetSuccess ? (
+              <>
+                <View style={{ backgroundColor: "#F0FDF4", borderRadius: 14, padding: 20, alignItems: "center", marginVertical: 12 }}>
+                  <Text style={{ fontSize: 36, marginBottom: 8 }}>✅</Text>
+                  <Text style={{ color: "#16A34A", fontFamily: "Inter_700Bold", fontSize: 15, textAlign: "center" }}>Password reset!</Text>
+                  <Text style={{ color: "#16A34A", fontFamily: "Inter_400Regular", fontSize: 13, textAlign: "center", marginTop: 4 }}>
+                    {resetTarget?.name} can now log in with the new password.
+                  </Text>
+                </View>
+                <Pressable onPress={closeResetModal} style={[styles.submitBtn, { backgroundColor: "#22C55E" }]}>
+                  <Text style={styles.submitBtnText}>Done</Text>
+                </Pressable>
+              </>
+            ) : (
+              <>
+                <Text style={{ color: colors.mutedForeground, fontSize: 13, fontFamily: "Inter_400Regular", marginBottom: 16 }}>
+                  Set a new password for {resetTarget?.name} (@{resetTarget?.username})
+                </Text>
+                <Text style={[styles.label, { color: colors.mutedForeground }]}>NEW PASSWORD</Text>
+                <TextInput
+                  style={[styles.input, { backgroundColor: colors.muted, color: colors.foreground, borderColor: colors.border }]}
+                  placeholder="New password (min 4 chars)" placeholderTextColor={colors.mutedForeground}
+                  value={resetPw} onChangeText={(t) => { setResetPw(t); setResetError(""); }} secureTextEntry autoCapitalize="none"
+                  returnKeyType="next" onSubmitEditing={() => resetPw2Ref.current?.focus()} />
+                <Text style={[styles.label, { color: colors.mutedForeground }]}>CONFIRM PASSWORD</Text>
+                <TextInput
+                  ref={resetPw2Ref}
+                  style={[styles.input, { backgroundColor: colors.muted, color: colors.foreground, borderColor: colors.border }]}
+                  placeholder="Repeat new password" placeholderTextColor={colors.mutedForeground}
+                  value={resetPw2} onChangeText={(t) => { setResetPw2(t); setResetError(""); }} secureTextEntry autoCapitalize="none"
+                  returnKeyType="done" onSubmitEditing={handleResetPassword} />
+                {resetError ? (
+                  <View style={{ flexDirection: "row", alignItems: "center", gap: 6, backgroundColor: "#FEE2E2", borderRadius: 8, padding: 10, marginBottom: 4 }}>
+                    <Ionicons name="alert-circle" size={14} color="#EF4444" />
+                    <Text style={{ color: "#EF4444", fontSize: 12, fontFamily: "Inter_500Medium", flex: 1 }}>{resetError}</Text>
+                  </View>
+                ) : null}
+                <Pressable onPress={handleResetPassword} style={[styles.submitBtn, { backgroundColor: "#F59E0B" }]}>
+                  <Text style={styles.submitBtnText}>Reset Password</Text>
+                </Pressable>
+                <Pressable onPress={closeResetModal} style={[styles.cancelBtn, { backgroundColor: colors.muted }]}>
+                  <Text style={{ color: colors.mutedForeground, fontFamily: "Inter_600SemiBold", fontSize: 14 }}>Cancel</Text>
+                </Pressable>
+              </>
+            )}
           </Pressable>
         </Pressable>
       </Modal>
