@@ -38,6 +38,8 @@ interface DataContextType {
   quizResults: QuizResult[];
   grades: GradeConfig[];
   customSubjects: string[];
+  unlockedLocations: string[];
+  unlockLocation: (locationId: string) => void;
   addHomework: (hw: Homework) => void;
   removeHomework: (id: string) => void;
   addQuiz: (quiz: Quiz) => void;
@@ -78,6 +80,7 @@ const KEYS = {
   quizResults: "@bm_quiz_results",
   grades: "@bm_grades",
   customSubjects: "@bm_custom_subjects",
+  unlockedLocations: "@bm_unlocked_locations",
 };
 
 export function DataProvider({ children }: { children: React.ReactNode }) {
@@ -93,13 +96,14 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
   const [quizResults, setQuizResults] = useState<QuizResult[]>([]);
   const [grades, setGrades] = useState<GradeConfig[]>(GRADE_STRUCTURE);
   const [customSubjects, setCustomSubjects] = useState<string[]>([]);
+  const [unlockedLocations, setUnlockedLocations] = useState<string[]>(["maths-kingdom"]);
 
   useEffect(() => {
     const load = async () => {
       try {
         const keys = Object.values(KEYS);
         const vals = await Promise.all(keys.map((k) => AsyncStorage.getItem(k)));
-        const [qRaw, hwRaw, ttRaw, wpRaw, stRaw, tcRaw, regRaw, clRaw, lsRaw, qrRaw, grRaw, csRaw] = vals;
+        const [qRaw, hwRaw, ttRaw, wpRaw, stRaw, tcRaw, regRaw, clRaw, lsRaw, qrRaw, grRaw, csRaw, ulRaw] = vals;
         if (qRaw) setQuizzes(JSON.parse(qRaw));
         if (hwRaw) setHomework(JSON.parse(hwRaw));
         if (ttRaw) setTimetable(JSON.parse(ttRaw));
@@ -115,6 +119,7 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
         if (qrRaw) setQuizResults(JSON.parse(qrRaw));
         if (grRaw) setGrades(JSON.parse(grRaw));
         if (csRaw) setCustomSubjects(JSON.parse(csRaw));
+        if (ulRaw) setUnlockedLocations(JSON.parse(ulRaw));
       } catch (_) {}
     };
     load();
@@ -262,19 +267,28 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
     });
   }, []);
 
+  const unlockLocation = useCallback((locationId: string) => {
+    setUnlockedLocations((prev) => {
+      if (prev.includes(locationId)) return prev;
+      const u = [...prev, locationId];
+      persist(KEYS.unlockedLocations, u);
+      return u;
+    });
+  }, []);
+
   const leaderboard = [...students].sort((a, b) => b.points - a.points).map((s, i) => ({ ...s, rank: i + 1 }));
 
   return (
     <DataContext.Provider value={{
       quizzes, homework, timetable, challenges: SEED_CHALLENGES, aiCards: SEED_AI_LEARNING,
       aiLessons: SEED_AI_LESSONS, weeklyPlans, students, teachers, registrations, leaderboard,
-      completedLessons, lessonStreak, quizResults, grades, customSubjects,
+      completedLessons, lessonStreak, quizResults, grades, customSubjects, unlockedLocations,
       addHomework, removeHomework, addQuiz, removeQuiz, updateQuiz, submitHomework,
       addWeeklyPlan, updateTimetable, getTodayTimetable,
       addStudent, removeStudent, updateStudent,
       addTeacher, removeTeacher, updateTeacher,
       addRegistration, approveRegistration, rejectRegistration,
-      addCompletedLesson, addQuizResult, getWeakSubject, addGrade, addCustomSubject,
+      addCompletedLesson, addQuizResult, getWeakSubject, addGrade, addCustomSubject, unlockLocation,
     }}>
       {children}
     </DataContext.Provider>
