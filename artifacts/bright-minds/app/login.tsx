@@ -13,7 +13,7 @@ import { useColors } from "@/hooks/useColors";
 type Role = "student" | "teacher" | "parent" | "admin";
 
 const ROLE_CONFIG: Record<Role, { label: string; emoji: string; color: string; hint: string; route: string }> = {
-  student: { label: "Student", emoji: "👨‍🎓", color: "#6366F1", hint: "Try: ahmed / password123", route: "/student" },
+  student: { label: "Student", emoji: "👨‍🎓", color: "#6366F1", hint: "Try: abdul / password123", route: "/student" },
   teacher: { label: "Teacher", emoji: "👩‍🏫", color: "#22C55E", hint: "Try: teacher / teacher123", route: "/teacher" },
   parent:  { label: "Parent",  emoji: "👨‍👩‍👦", color: "#F59E0B", hint: "Try: parent / parent123",  route: "/parent" },
   admin:   { label: "Admin",   emoji: "👨‍💼", color: "#EF4444", hint: "Try: admin / admin123",   route: "/admin" },

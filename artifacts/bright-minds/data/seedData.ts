@@ -167,7 +167,7 @@ export const AVATAR_OPTIONS = [
 export const DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"];
 
 export const SEED_STUDENTS: Student[] = [
-  { id: "s1", name: "Ahmed Hassan", username: "ahmed", password: "password123", role: "student", grade: "4", class: "4S", isIslamic: true, points: 1250, avatar: "🧑", badges: ["Quiz Champion", "Star Learner", "Top Scorer"], rank: 1, approved: true },
+  { id: "s1", name: "Abdul Ahad", username: "abdul", password: "password123", role: "student", grade: "4", class: "4S", isIslamic: true, points: 1250, avatar: "🧑", badges: ["Quiz Champion", "Star Learner", "Top Scorer"], rank: 1, approved: true },
   { id: "s2", name: "Sara Ali", username: "sara", password: "password123", role: "student", grade: "4", class: "4S", isIslamic: true, points: 980, avatar: "👧", badges: ["Star Learner", "Homework Hero"], rank: 2, approved: true },
   { id: "s3", name: "Emily Clark", username: "emily", password: "password123", role: "student", grade: "4", class: "4S", isIslamic: false, points: 850, avatar: "🧒", badges: ["Active Learner"], rank: 3, approved: true },
   { id: "s4", name: "Zaid Malik", username: "zaid", password: "password123", role: "student", grade: "4", class: "4S", isIslamic: true, points: 720, avatar: "👦", badges: ["Math Wizard"], rank: 4, approved: true },
@@ -180,7 +180,7 @@ export const SEED_TEACHERS: Teacher[] = [
 ];
 
 export const SEED_PARENTS: Parent[] = [
-  { id: "p1", name: "Mr. Hassan (Ahmed's Parent)", username: "parent", password: "parent123", role: "parent", childId: "s1", childName: "Ahmed Hassan", avatar: "👨" },
+  { id: "p1", name: "Abdul's Parent", username: "parent", password: "parent123", role: "parent", childId: "s1", childName: "Abdul Ahad", avatar: "👨" },
   { id: "p2", name: "Mrs. Ali (Sara's Parent)", username: "parent2", password: "parent123", role: "parent", childId: "s2", childName: "Sara Ali", avatar: "👩" },
   { id: "p3", name: "Mr. Malik (Zaid's Parent)", username: "parent3", password: "parent123", role: "parent", childId: "s4", childName: "Zaid Malik", avatar: "👨" },
 ];
