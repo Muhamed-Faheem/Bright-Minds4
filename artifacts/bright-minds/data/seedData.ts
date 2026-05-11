@@ -261,13 +261,66 @@ export const SEED_TIMETABLE: TimetableEntry[] = [
   { id: "t24", day: "Friday", subject: "Computer", time: "11:00 - 11:45", teacher: "Ms. Chen", room: "Lab 2", color: "#F97316" },
 ];
 
-export const SEED_CHALLENGES: DailyChallenge[] = [
-  { id: "c1", type: "maths", title: "Maths Challenge 🔢", content: "I am a number. When you multiply me by 4 and add 6, you get 26. What number am I?", answer: "5", checkAnswer: "5", hint: "Try working backwards: subtract 6 from 26, then divide by 4.", points: 20 },
-  { id: "c2", type: "riddle", title: "Riddle Time 🤔", content: "I have hands but cannot clap. I have a face but cannot smile. I tell you something important every day. What am I?", answer: "A clock", checkAnswer: "clock", hint: "Think about something you look at to know the time!", points: 15 },
-  { id: "c3", type: "word", title: "Word Challenge 📝", content: "Unscramble this word: ELPTEAHNO\n(Hint: It's the largest land animal!)", answer: "ELEPHANT", checkAnswer: "elephant", hint: "It's grey, has a trunk, and lives in Africa and Asia.", points: 15 },
-  { id: "c4", type: "gk", title: "GK Question 🌍", content: "Which country invented paper?\n(A) Egypt  (B) China  (C) India  (D) Greece", answer: "China", checkAnswer: "china", hint: "Think of the Great Wall...", points: 10 },
-  { id: "c5", type: "puzzle", title: "Brain Puzzle 🧩", content: "If 2+3 = 10, 4+5 = 36, 6+7 = 78, then what does 8+9 = ?", answer: "136", checkAnswer: "136", hint: "Look at the pattern: multiply the sum by the first number.", points: 25 },
+export const CHALLENGE_BANK: DailyChallenge[] = [
+  // --- MATHS (10) ---
+  { id: "c_m1", type: "maths", title: "Maths Challenge 🔢", content: "I am a number. When you multiply me by 4 and add 6, you get 26. What number am I?", answer: "5", checkAnswer: "5", hint: "Work backwards: 26 − 6 = 20, then 20 ÷ 4.", points: 20 },
+  { id: "c_m2", type: "maths", title: "Maths Challenge 🔢", content: "A baker made 72 cookies and packed them equally into 8 boxes. How many cookies are in each box?", answer: "9", checkAnswer: "9", hint: "Divide 72 by 8.", points: 20 },
+  { id: "c_m3", type: "maths", title: "Maths Challenge 🔢", content: "What is the next number in this pattern?\n2, 4, 8, 16, 32, ___", answer: "64", checkAnswer: "64", hint: "Each number is multiplied by 2.", points: 20 },
+  { id: "c_m4", type: "maths", title: "Maths Challenge 🔢", content: "Sara has 5 packets of stickers. Each packet has 12 stickers. She gives away 18 stickers. How many does she have left?", answer: "42", checkAnswer: "42", hint: "First multiply 5 × 12, then subtract 18.", points: 20 },
+  { id: "c_m5", type: "maths", title: "Maths Challenge 🔢", content: "What is ¼ of 200?", answer: "50", checkAnswer: "50", hint: "Divide 200 by 4.", points: 20 },
+  { id: "c_m6", type: "maths", title: "Maths Challenge 🔢", content: "A rectangle has a length of 9 cm and a width of 5 cm. What is its perimeter?", answer: "28", checkAnswer: "28", hint: "Perimeter = 2 × (length + width).", points: 20 },
+  { id: "c_m7", type: "maths", title: "Maths Challenge 🔢", content: "Zaid had AED 100. He spent AED 37 on a book and AED 26 on lunch. How much money does he have left?", answer: "37", checkAnswer: "37", hint: "Add the spending first, then subtract from 100.", points: 20 },
+  { id: "c_m8", type: "maths", title: "Maths Challenge 🔢", content: "What is 6 × 7 + 3 × 4?", answer: "54", checkAnswer: "54", hint: "Do the multiplications first: 42 + 12.", points: 20 },
+  { id: "c_m9", type: "maths", title: "Maths Challenge 🔢", content: "A train travels 360 km in 6 hours. What is its speed in km per hour?", answer: "60", checkAnswer: "60", hint: "Speed = Distance ÷ Time.", points: 20 },
+  { id: "c_m10", type: "maths", title: "Maths Challenge 🔢", content: "Round 4,567 to the nearest hundred.", answer: "4600", checkAnswer: "4600", hint: "Look at the tens digit (6). 6 ≥ 5, so round up.", points: 20 },
+
+  // --- RIDDLES (7) ---
+  { id: "c_r1", type: "riddle", title: "Riddle Time 🤔", content: "I have hands but cannot clap. I have a face but cannot smile. I tell you something important every day. What am I?", answer: "A clock", checkAnswer: "clock", hint: "You look at me to know the time!", points: 15 },
+  { id: "c_r2", type: "riddle", title: "Riddle Time 🤔", content: "I am always in front of you but can never be seen. What am I?", answer: "The future", checkAnswer: "future", hint: "It hasn't happened yet...", points: 15 },
+  { id: "c_r3", type: "riddle", title: "Riddle Time 🤔", content: "I get bigger the more you take away from me. What am I?", answer: "A hole", checkAnswer: "hole", hint: "Think about digging in the ground.", points: 15 },
+  { id: "c_r4", type: "riddle", title: "Riddle Time 🤔", content: "I have cities, but no houses live there. I have mountains, but no trees grow there. I have water, but no fish swim there. What am I?", answer: "A map", checkAnswer: "map", hint: "You use me to find your way around.", points: 15 },
+  { id: "c_r5", type: "riddle", title: "Riddle Time 🤔", content: "The more you take, the more you leave behind. What am I?", answer: "Footsteps", checkAnswer: "footstep", hint: "Think about walking!", points: 15 },
+  { id: "c_r6", type: "riddle", title: "Riddle Time 🤔", content: "I speak without a mouth and hear without ears. I have no body, but I come alive with the wind. What am I?", answer: "An echo", checkAnswer: "echo", hint: "Shout in a cave or a valley and hear me!", points: 15 },
+  { id: "c_r7", type: "riddle", title: "Riddle Time 🤔", content: "I can be cracked, made, told, and played. What am I?", answer: "A joke", checkAnswer: "joke", hint: "It makes people laugh!", points: 15 },
+
+  // --- WORD (7) ---
+  { id: "c_w1", type: "word", title: "Word Challenge 📝", content: "Unscramble this word: ELPTEAHNO\n(It's the largest land animal!)", answer: "ELEPHANT", checkAnswer: "elephant", hint: "It's grey, has a trunk, and lives in Africa and Asia.", points: 15 },
+  { id: "c_w2", type: "word", title: "Word Challenge 📝", content: "Unscramble this word: IBALRY\n(You borrow books from here!)", answer: "LIBRARY", checkAnswer: "library", hint: "A quiet place full of books.", points: 15 },
+  { id: "c_w3", type: "word", title: "Word Challenge 📝", content: "What word means the same as 'enormous'?\n(A) Tiny  (B) Huge  (C) Fast  (D) Quiet", answer: "Huge", checkAnswer: "huge", hint: "It means very, very big!", points: 15 },
+  { id: "c_w4", type: "word", title: "Word Challenge 📝", content: "Unscramble this word: FBIREUTT\n(A beautiful insect with colourful wings!)", answer: "BUTTERFLY", checkAnswer: "butterfly", hint: "It starts as a caterpillar and transforms.", points: 15 },
+  { id: "c_w5", type: "word", title: "Word Challenge 📝", content: "What is the opposite of 'ancient'?", answer: "Modern", checkAnswer: "modern", hint: "Think about something new or up-to-date.", points: 15 },
+  { id: "c_w6", type: "word", title: "Word Challenge 📝", content: "Unscramble this word: KOOCOLT\n(It's used to tell the time!)", answer: "CLOCK", checkAnswer: "clock", hint: "It has hands and a face but isn't human.", points: 15 },
+  { id: "c_w7", type: "word", title: "Word Challenge 📝", content: "What is the plural of 'child'?", answer: "Children", checkAnswer: "children", hint: "It doesn't follow the normal rule of adding -s!", points: 15 },
+
+  // --- GK (7) ---
+  { id: "c_g1", type: "gk", title: "GK Question 🌍", content: "Which country invented paper?\n(A) Egypt  (B) China  (C) India  (D) Greece", answer: "China", checkAnswer: "china", hint: "Think of the Great Wall...", points: 10 },
+  { id: "c_g2", type: "gk", title: "GK Question 🌍", content: "Which is the largest planet in our solar system?", answer: "Jupiter", checkAnswer: "jupiter", hint: "It's a gas giant with a Great Red Spot!", points: 10 },
+  { id: "c_g3", type: "gk", title: "GK Question 🌍", content: "What is the capital city of the UAE?", answer: "Abu Dhabi", checkAnswer: "abu dhabi", hint: "It's not Dubai! It's the seat of government.", points: 10 },
+  { id: "c_g4", type: "gk", title: "GK Question 🌍", content: "How many bones are in the adult human body?", answer: "206", checkAnswer: "206", hint: "It's more than 200 but less than 210!", points: 10 },
+  { id: "c_g5", type: "gk", title: "GK Question 🌍", content: "Which planet is known as the Red Planet?", answer: "Mars", checkAnswer: "mars", hint: "It's the fourth planet from the Sun.", points: 10 },
+  { id: "c_g6", type: "gk", title: "GK Question 🌍", content: "What is the longest river in the world?", answer: "The Nile", checkAnswer: "nile", hint: "It flows through Egypt!", points: 10 },
+  { id: "c_g7", type: "gk", title: "GK Question 🌍", content: "In which country is the Eiffel Tower located?", answer: "France", checkAnswer: "france", hint: "Think of croissants and the city of love!", points: 10 },
+
+  // --- PUZZLE (4) ---
+  { id: "c_p1", type: "puzzle", title: "Brain Puzzle 🧩", content: "If 2+3 = 10, 4+5 = 36, 6+7 = 78, then what does 8+9 = ?", answer: "136", checkAnswer: "136", hint: "Multiply the sum by the first number: (8+9) × 8.", points: 25 },
+  { id: "c_p2", type: "puzzle", title: "Brain Puzzle 🧩", content: "A farmer has 17 sheep. All but 9 run away. How many sheep are left?", answer: "9", checkAnswer: "9", hint: "Read it very carefully — 'all but 9'!", points: 25 },
+  { id: "c_p3", type: "puzzle", title: "Brain Puzzle 🧩", content: "I have 6 apples. I take away 4. How many apples do I HAVE?", answer: "4", checkAnswer: "4", hint: "How many did you take? Those are the ones you HAVE now.", points: 25 },
+  { id: "c_p4", type: "puzzle", title: "Brain Puzzle 🧩", content: "What comes once in a minute, twice in a moment, but never in a thousand years?", answer: "The letter M", checkAnswer: "m", hint: "Look at the words minute, moment, and thousand years very carefully!", points: 25 },
 ];
+
+export function getDailyChallenges(count = 3): DailyChallenge[] {
+  const now = new Date();
+  const startOfYear = new Date(now.getFullYear(), 0, 0);
+  const dayOfYear = Math.floor((now.getTime() - startOfYear.getTime()) / 86_400_000);
+  const bank = CHALLENGE_BANK;
+  const result: DailyChallenge[] = [];
+  for (let i = 0; i < count; i++) {
+    result.push(bank[(dayOfYear * count + i) % bank.length]);
+  }
+  return result;
+}
+
+export const SEED_CHALLENGES: DailyChallenge[] = CHALLENGE_BANK.slice(0, 5);
 
 export const SEED_AI_LEARNING: AILearningCard[] = [
   { id: "ai1", type: "word", title: "Word of the Day", content: "**Perseverance** (per-se-VEER-ance)\n\nIt means never giving up, even when things get hard.\n\nExample: Ahmed showed great perseverance by practicing maths every day until he understood it.", funFact: "People who show perseverance are more likely to achieve their goals. Even scientists fail hundreds of times before they succeed!", emoji: "📚" },

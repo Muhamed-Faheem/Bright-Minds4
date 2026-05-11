@@ -29,7 +29,7 @@ export default function AILearnScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const { user, updatePoints } = useAuth();
-  const { completedLessons, lessonStreak, addCompletedLesson, challenges } = useData();
+  const { completedLessons, lessonStreak, addCompletedLesson, todayChallenges, completedChallengeIds, completeChallenge } = useData();
 
   const [activeTab, setActiveTab] = useState<"lessons" | "challenges">("lessons");
   const [subjectFilter, setSubjectFilter] = useState("All");
@@ -72,12 +72,22 @@ export default function AILearnScreen() {
     setSelectedLesson(null);
   }
 
-  function checkChallenge(id: string, key: string) {
+  function checkChallenge(id: string, key: string, points: number) {
+    if (completedChallengeIds.includes(id)) return;
     const ans = (cAnswers[id] ?? "").trim().toLowerCase();
     const ok = ans.includes(key.toLowerCase()) || key.toLowerCase().includes(ans);
     setCResults((p) => ({ ...p, [id]: ok ? "correct" : "wrong" }));
-    if (ok && isStudent) updatePoints(pts + 15);
+    if (ok) {
+      completeChallenge(id);
+      if (isStudent) updatePoints(pts + points);
+    }
     Haptics.notificationAsync(ok ? Haptics.NotificationFeedbackType.Success : Haptics.NotificationFeedbackType.Error);
+  }
+
+  function hoursUntilMidnight() {
+    const now = new Date();
+    const midnight = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+    return Math.ceil((midnight.getTime() - now.getTime()) / 3_600_000);
   }
 
   const isCompleted = selectedLesson ? completedLessons.includes(selectedLesson.id) : false;
@@ -188,40 +198,59 @@ export default function AILearnScreen() {
           </>
         ) : (
           <View style={{ padding: 16 }}>
+            {/* Header */}
             <View style={[s.challengeHdr, { backgroundColor: "#F59E0B" }]}>
-              <Text style={s.challengeHdrTitle}>⚡ Daily Brain Challenges</Text>
-              <Text style={s.challengeHdrSub}>Answer correctly to earn +15 XP each!</Text>
+              <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
+                <Text style={s.challengeHdrTitle}>⚡ Today's Challenges</Text>
+                <View style={{ backgroundColor: "rgba(255,255,255,0.25)", borderRadius: 10, paddingHorizontal: 8, paddingVertical: 3 }}>
+                  <Text style={{ color: "#fff", fontSize: 11, fontFamily: "Inter_700Bold" }}>
+                    {completedChallengeIds.filter((id) => todayChallenges.some((c) => c.id === id)).length}/{todayChallenges.length} done
+                  </Text>
+                </View>
+              </View>
+              <Text style={s.challengeHdrSub}>Fresh challenges every day • Resets in {hoursUntilMidnight()}h</Text>
             </View>
-            {challenges.map((ch) => {
+
+            {/* Challenge Cards */}
+            {todayChallenges.map((ch, idx) => {
               const res = cResults[ch.id];
+              const alreadyDone = completedChallengeIds.includes(ch.id);
               const cfg = CHALLENGE_TYPE[ch.type] ?? CHALLENGE_TYPE.maths;
               return (
-                <View key={ch.id} style={[s.challengeCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
+                <View key={ch.id} style={[s.challengeCard, { backgroundColor: colors.card, borderColor: alreadyDone ? "#22C55E" : colors.border, borderWidth: alreadyDone ? 1.5 : 1 }]}>
                   <View style={{ flexDirection: "row", justifyContent: "space-between", marginBottom: 8 }}>
-                    <View style={[s.subTag, { backgroundColor: cfg.bg }]}><Text style={[s.subTagTxt, { color: cfg.color }]}>{cfg.label}</Text></View>
-                    <Text style={{ color: "#F59E0B", fontSize: 12, fontFamily: "Inter_700Bold" }}>+15 XP</Text>
+                    <View style={{ flexDirection: "row", gap: 6, alignItems: "center" }}>
+                      <View style={[s.subTag, { backgroundColor: cfg.bg }]}><Text style={[s.subTagTxt, { color: cfg.color }]}>{cfg.label}</Text></View>
+                      <Text style={{ color: colors.mutedForeground, fontSize: 11, fontFamily: "Inter_500Medium" }}>#{idx + 1}</Text>
+                    </View>
+                    <Text style={{ color: "#F59E0B", fontSize: 12, fontFamily: "Inter_700Bold" }}>+{ch.points} XP</Text>
                   </View>
                   <Text style={[s.challengeQ, { color: colors.foreground }]}>{ch.content}</Text>
                   {hints[ch.id] && (
                     <View style={[s.hintBox, { backgroundColor: "#FEF3C7" }]}><Text style={{ fontSize: 13, color: "#92400E" }}>💡 {ch.hint}</Text></View>
                   )}
-                  {res ? (
+                  {alreadyDone ? (
+                    <View style={[s.resultBox, { backgroundColor: "#F0FDF4" }]}>
+                      <Text style={{ color: "#16A34A", fontFamily: "Inter_600SemiBold", fontSize: 14 }}>✅ Completed! +{ch.points} XP earned</Text>
+                    </View>
+                  ) : res ? (
                     <View style={[s.resultBox, { backgroundColor: res === "correct" ? "#F0FDF4" : "#FEF2F2" }]}>
                       <Text style={{ color: res === "correct" ? "#16A34A" : "#DC2626", fontFamily: "Inter_600SemiBold", fontSize: 14 }}>
-                        {res === "correct" ? "✅ Correct! +15 XP earned" : "❌ Not quite — try a different word!"}
+                        {res === "correct" ? `✅ Correct! +${ch.points} XP earned` : "❌ Not quite — try a different word!"}
                       </Text>
                     </View>
                   ) : (
                     <View style={{ flexDirection: "row", gap: 8, marginTop: 8 }}>
                       <TextInput style={[s.ansInput, { backgroundColor: colors.muted, color: colors.foreground, borderColor: colors.border }]}
                         placeholder="Type your answer..." placeholderTextColor={colors.mutedForeground}
-                        value={cAnswers[ch.id] ?? ""} onChangeText={(t) => setCAnswers((p) => ({ ...p, [ch.id]: t }))} />
-                      <Pressable onPress={() => checkChallenge(ch.id, ch.checkAnswer)} style={s.checkBtn}>
+                        value={cAnswers[ch.id] ?? ""} onChangeText={(t) => setCAnswers((p) => ({ ...p, [ch.id]: t }))}
+                        returnKeyType="done" onSubmitEditing={() => checkChallenge(ch.id, ch.checkAnswer, ch.points)} />
+                      <Pressable onPress={() => checkChallenge(ch.id, ch.checkAnswer, ch.points)} style={s.checkBtn}>
                         <Text style={s.checkBtnTxt}>Check</Text>
                       </Pressable>
                     </View>
                   )}
-                  {!res && !hints[ch.id] && (
+                  {!res && !alreadyDone && !hints[ch.id] && (
                     <Pressable onPress={() => setHints((p) => ({ ...p, [ch.id]: true }))} style={{ marginTop: 8 }}>
                       <Text style={{ color: colors.mutedForeground, fontSize: 12 }}>Show hint →</Text>
                     </Pressable>
@@ -229,6 +258,17 @@ export default function AILearnScreen() {
                 </View>
               );
             })}
+
+            {/* All Done Banner */}
+            {todayChallenges.every((c) => completedChallengeIds.includes(c.id)) && (
+              <View style={{ backgroundColor: "#F0FDF4", borderRadius: 16, padding: 20, alignItems: "center", marginTop: 8, borderWidth: 1.5, borderColor: "#22C55E" }}>
+                <Text style={{ fontSize: 36, marginBottom: 8 }}>🏆</Text>
+                <Text style={{ color: "#16A34A", fontFamily: "Inter_700Bold", fontSize: 16, marginBottom: 4 }}>All done for today!</Text>
+                <Text style={{ color: "#166534", fontFamily: "Inter_500Medium", fontSize: 13, textAlign: "center" }}>
+                  Amazing work! Come back in {hoursUntilMidnight()}h for 3 brand-new challenges.
+                </Text>
+              </View>
+            )}
           </View>
         )}
       </ScrollView>

@@ -4,6 +4,7 @@ import {
   DailyChallenge, Homework, Quiz, RegistrationRequest, Student, Teacher,
   SEED_AI_LEARNING, SEED_CHALLENGES, SEED_HOMEWORK, SEED_QUIZZES,
   SEED_STUDENTS, SEED_TEACHERS, SEED_TIMETABLE, AILearningCard, TimetableEntry, WeeklyPlan,
+  getDailyChallenges,
 } from "@/data/seedData";
 import { SEED_AI_LESSONS, AILesson, GRADE_STRUCTURE, GradeConfig } from "@/data/aiLessons";
 
@@ -26,6 +27,8 @@ interface DataContextType {
   homework: Homework[];
   timetable: TimetableEntry[];
   challenges: DailyChallenge[];
+  todayChallenges: DailyChallenge[];
+  completedChallengeIds: string[];
   aiCards: AILearningCard[];
   aiLessons: AILesson[];
   weeklyPlans: WeeklyPlan[];
@@ -40,6 +43,7 @@ interface DataContextType {
   customSubjects: string[];
   unlockedLocations: string[];
   unlockLocation: (locationId: string) => void;
+  completeChallenge: (id: string) => void;
   addHomework: (hw: Homework) => void;
   removeHomework: (id: string) => void;
   addQuiz: (quiz: Quiz) => void;
@@ -81,7 +85,13 @@ const KEYS = {
   grades: "@bm_grades",
   customSubjects: "@bm_custom_subjects",
   unlockedLocations: "@bm_unlocked_locations",
+  dailyChallenges: "@bm_daily_challenge_completions",
 };
+
+function todayDateStr() {
+  const d = new Date();
+  return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
+}
 
 export function DataProvider({ children }: { children: React.ReactNode }) {
   const [quizzes, setQuizzes] = useState<Quiz[]>(SEED_QUIZZES);
@@ -97,6 +107,8 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
   const [grades, setGrades] = useState<GradeConfig[]>(GRADE_STRUCTURE);
   const [customSubjects, setCustomSubjects] = useState<string[]>([]);
   const [unlockedLocations, setUnlockedLocations] = useState<string[]>(["maths-kingdom"]);
+  const [completedChallengeIds, setCompletedChallengeIds] = useState<string[]>([]);
+  const todayChallenges = getDailyChallenges(3);
 
   useEffect(() => {
     const load = async () => {
@@ -120,6 +132,11 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
         if (grRaw) setGrades(JSON.parse(grRaw));
         if (csRaw) setCustomSubjects(JSON.parse(csRaw));
         if (ulRaw) setUnlockedLocations(JSON.parse(ulRaw));
+        const dcRaw = await AsyncStorage.getItem(KEYS.dailyChallenges);
+        if (dcRaw) {
+          const stored: { date: string; ids: string[] } = JSON.parse(dcRaw);
+          if (stored.date === todayDateStr()) setCompletedChallengeIds(stored.ids);
+        }
       } catch (_) {}
     };
     load();
@@ -276,19 +293,30 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
     });
   }, []);
 
+  const completeChallenge = useCallback((id: string) => {
+    setCompletedChallengeIds((prev) => {
+      if (prev.includes(id)) return prev;
+      const u = [...prev, id];
+      persist(KEYS.dailyChallenges, { date: todayDateStr(), ids: u });
+      return u;
+    });
+  }, []);
+
   const leaderboard = [...students].sort((a, b) => b.points - a.points).map((s, i) => ({ ...s, rank: i + 1 }));
 
   return (
     <DataContext.Provider value={{
-      quizzes, homework, timetable, challenges: SEED_CHALLENGES, aiCards: SEED_AI_LEARNING,
-      aiLessons: SEED_AI_LESSONS, weeklyPlans, students, teachers, registrations, leaderboard,
-      completedLessons, lessonStreak, quizResults, grades, customSubjects, unlockedLocations,
+      quizzes, homework, timetable, challenges: SEED_CHALLENGES, todayChallenges, completedChallengeIds,
+      aiCards: SEED_AI_LEARNING, aiLessons: SEED_AI_LESSONS, weeklyPlans, students, teachers,
+      registrations, leaderboard, completedLessons, lessonStreak, quizResults, grades,
+      customSubjects, unlockedLocations,
       addHomework, removeHomework, addQuiz, removeQuiz, updateQuiz, submitHomework,
       addWeeklyPlan, updateTimetable, getTodayTimetable,
       addStudent, removeStudent, updateStudent,
       addTeacher, removeTeacher, updateTeacher,
       addRegistration, approveRegistration, rejectRegistration,
-      addCompletedLesson, addQuizResult, getWeakSubject, addGrade, addCustomSubject, unlockLocation,
+      addCompletedLesson, addQuizResult, getWeakSubject, addGrade, addCustomSubject,
+      unlockLocation, completeChallenge,
     }}>
       {children}
     </DataContext.Provider>

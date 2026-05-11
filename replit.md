@@ -40,7 +40,7 @@ A colorful, gamified mobile school app for Grade 4 Class 4S with four portals: S
 ## Demo Credentials
 
 **Students:**
-- ahmed / password123 (Islamic student, rank 1)
+- abdul / password123 (Islamic student, rank 1 — Abdul Ahad)
 - sara / password123 (Islamic student, rank 2)
 - emily / password123 (non-Islamic, rank 3)
 - zaid / password123 (Islamic student, rank 4)
@@ -62,7 +62,7 @@ A colorful, gamified mobile school app for Grade 4 Class 4S with four portals: S
 - Dashboard with avatar picker (tap avatar to change emoji), stats, badges, timetable preview, AI learning card
 - Quizzes: 5 subjects, Islamic Studies gated by isIslamic flag
 - Homework: submit with optional note, KeyboardAvoidingView fixed, +30 pts on submit
-- Daily Challenges: type your answer in text input, "Check Answer" button, "Show Hint", +points on correct
+- Daily Challenges: 3 fresh challenges every day auto-rotated from a bank of 35 questions; type answer, "Check Answer", "Show Hint"; +XP on correct; completed ones persist until midnight then reset; "🏆 All done!" banner when all 3 finished
 - Leaderboard: ranked list with medals
 - Timetable view
 
