@@ -6,6 +6,7 @@ import {
   StyleSheet, Text, TextInput, View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useAuth } from "@/contexts/AuthContext";
 import { useData } from "@/contexts/DataContext";
 import { useColors } from "@/hooks/useColors";
 import { Student, AVATAR_OPTIONS } from "@/data/seedData";
@@ -15,6 +16,7 @@ function genId() { return "s_" + Date.now().toString() + Math.random().toString(
 export default function AdminStudentsScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
+  const { adminResetPassword } = useAuth();
   const { students, homework, addStudent, removeStudent, updateStudent, grades } = useData();
 
   const [search, setSearch] = useState("");
@@ -29,6 +31,25 @@ export default function AdminStudentsScreen() {
   const [avatar, setAvatar] = useState("🧑");
   const [gradeVal, setGradeVal] = useState("4");
   const [classVal, setClassVal] = useState("4S");
+
+  const [resetTarget, setResetTarget] = useState<Student | null>(null);
+  const [resetPw, setResetPw] = useState("");
+  const [resetPw2, setResetPw2] = useState("");
+  const resetPw2Ref = useRef<TextInput>(null);
+
+  const handleResetPassword = async () => {
+    if (!resetTarget) return;
+    if (resetPw.length < 4) { Alert.alert("Too short", "Password must be at least 4 characters."); return; }
+    if (resetPw !== resetPw2) { Alert.alert("Mismatch", "Passwords do not match."); return; }
+    const res = await adminResetPassword(resetTarget.username, resetPw);
+    if (res.success) {
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      Alert.alert("✅ Done!", `Password for ${resetTarget.name} has been reset.`);
+      setResetTarget(null); setResetPw(""); setResetPw2("");
+    } else {
+      Alert.alert("Error", res.message);
+    }
+  };
 
   const topPt = insets.top + (Platform.OS === "web" ? 67 : 0);
   const botPt = insets.bottom + (Platform.OS === "web" ? 34 : 90);
@@ -110,6 +131,9 @@ export default function AdminStudentsScreen() {
               <Pressable onPress={() => openEdit(item)} style={[styles.iconBtn, { backgroundColor: colors.sky + "22" }]}>
                 <Ionicons name="create-outline" size={15} color={colors.sky} />
               </Pressable>
+              <Pressable onPress={() => { setResetTarget(item); setResetPw(""); setResetPw2(""); }} style={[styles.iconBtn, { backgroundColor: "#F59E0B22" }]}>
+                <Ionicons name="key-outline" size={15} color="#F59E0B" />
+              </Pressable>
               <Pressable onPress={() => handleDelete(item)} style={[styles.iconBtn, { backgroundColor: "#EF444418" }]}>
                 <Ionicons name="trash-outline" size={15} color="#EF4444" />
               </Pressable>
@@ -118,6 +142,38 @@ export default function AdminStudentsScreen() {
         }}
         ListEmptyComponent={<View style={styles.emptyState}><Ionicons name="people-outline" size={48} color={colors.mutedForeground} /><Text style={[styles.emptyText, { color: colors.mutedForeground }]}>No students found</Text></View>}
       />
+
+      {/* Reset Password Modal */}
+      <Modal visible={!!resetTarget} animationType="slide" transparent onRequestClose={() => setResetTarget(null)}>
+        <Pressable style={styles.overlay} onPress={() => setResetTarget(null)}>
+          <Pressable style={[styles.modalCard, { backgroundColor: colors.card }]} onPress={() => {}}>
+            <View style={[styles.handle, { backgroundColor: colors.border }]} />
+            <Text style={[styles.modalTitle, { color: colors.foreground }]}>🔑 Reset Password</Text>
+            <Text style={{ color: colors.mutedForeground, fontSize: 13, fontFamily: "Inter_400Regular", marginBottom: 16 }}>
+              Set a new password for {resetTarget?.name} (@{resetTarget?.username})
+            </Text>
+            <Text style={[styles.label, { color: colors.mutedForeground }]}>NEW PASSWORD</Text>
+            <TextInput
+              style={[styles.input, { backgroundColor: colors.muted, color: colors.foreground, borderColor: colors.border }]}
+              placeholder="New password (min 4 chars)" placeholderTextColor={colors.mutedForeground}
+              value={resetPw} onChangeText={setResetPw} secureTextEntry autoCapitalize="none"
+              returnKeyType="next" onSubmitEditing={() => resetPw2Ref.current?.focus()} />
+            <Text style={[styles.label, { color: colors.mutedForeground }]}>CONFIRM PASSWORD</Text>
+            <TextInput
+              ref={resetPw2Ref}
+              style={[styles.input, { backgroundColor: colors.muted, color: colors.foreground, borderColor: colors.border }]}
+              placeholder="Repeat new password" placeholderTextColor={colors.mutedForeground}
+              value={resetPw2} onChangeText={setResetPw2} secureTextEntry autoCapitalize="none"
+              returnKeyType="done" onSubmitEditing={handleResetPassword} />
+            <Pressable onPress={handleResetPassword} style={[styles.submitBtn, { backgroundColor: "#F59E0B" }]}>
+              <Text style={styles.submitBtnText}>Reset Password</Text>
+            </Pressable>
+            <Pressable onPress={() => setResetTarget(null)} style={[styles.cancelBtn, { backgroundColor: colors.muted }]}>
+              <Text style={{ color: colors.mutedForeground, fontFamily: "Inter_600SemiBold", fontSize: 14 }}>Cancel</Text>
+            </Pressable>
+          </Pressable>
+        </Pressable>
+      </Modal>
 
       <Modal visible={showForm} animationType="slide" transparent onRequestClose={closeForm}>
         <Pressable style={styles.overlay} onPress={closeForm}>
