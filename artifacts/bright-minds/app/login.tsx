@@ -12,11 +12,11 @@ import { useColors } from "@/hooks/useColors";
 
 type Role = "student" | "teacher" | "parent" | "admin";
 
-const ROLE_CONFIG: Record<Role, { label: string; emoji: string; color: string; hint: string; route: string }> = {
-  student: { label: "Student", emoji: "👨‍🎓", color: "#6366F1", hint: "Try: abdul / password123", route: "/student" },
-  teacher: { label: "Teacher", emoji: "👩‍🏫", color: "#22C55E", hint: "Try: teacher / teacher123", route: "/teacher" },
-  parent:  { label: "Parent",  emoji: "👨‍👩‍👦", color: "#F59E0B", hint: "Try: parent / parent123",  route: "/parent" },
-  admin:   { label: "Admin",   emoji: "👨‍💼", color: "#EF4444", hint: "Try: admin / admin123",   route: "/admin" },
+const ROLE_CONFIG: Record<Role, { label: string; emoji: string; color: string; route: string }> = {
+  student: { label: "Student", emoji: "👨‍🎓", color: "#6366F1", route: "/student" },
+  teacher: { label: "Teacher", emoji: "👩‍🏫", color: "#22C55E", route: "/teacher" },
+  parent:  { label: "Parent",  emoji: "👨‍👩‍👦", color: "#F59E0B", route: "/parent" },
+  admin:   { label: "Admin",   emoji: "👨‍💼", color: "#EF4444", route: "/admin" },
 };
 
 const RECOVERY_PIN = "959202";
@@ -153,8 +153,6 @@ export default function LoginScreen() {
                 <Text style={[styles.errorText, { color: "#EF4444" }]}>{error}</Text>
               </View>
             ) : null}
-
-            <Text style={[styles.demoHint, { color: colors.mutedForeground }]}>{cfg.hint}</Text>
 
             <Pressable onPress={handleLogin} disabled={loading}
               style={({ pressed }) => [styles.loginBtn, { backgroundColor: cfg.color }, pressed && { opacity: 0.85 }]}>

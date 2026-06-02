@@ -202,25 +202,31 @@ export default function AdminTeachersScreen() {
             <View style={[styles.handle, { backgroundColor: colors.border }]} />
             <Text style={[styles.modalTitle, { color: colors.foreground }]}>{editMode ? "Edit Teacher" : "Add Teacher"}</Text>
             <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} style={{ maxHeight: 500 }}>
+              <Text style={[styles.label, { color: colors.mutedForeground }]}>FULL NAME</Text>
+              <TextInput style={[styles.input, { backgroundColor: colors.muted, color: colors.foreground, borderColor: colors.border }]} placeholder="Teacher name" placeholderTextColor={colors.mutedForeground} value={name} onChangeText={setName} returnKeyType="next" onSubmitEditing={() => usernameRef.current?.focus()} />
+              <Text style={[styles.label, { color: colors.mutedForeground }]}>USERNAME</Text>
+              <TextInput ref={usernameRef} style={[styles.input, { backgroundColor: colors.muted, color: colors.foreground, borderColor: colors.border }]} placeholder="username" placeholderTextColor={colors.mutedForeground} value={username} onChangeText={setUsername} autoCapitalize="none" returnKeyType="next" />
+              {!editMode && (
+                <>
+                  <Text style={[styles.label, { color: colors.mutedForeground }]}>PASSWORD</Text>
+                  <TextInput style={[styles.input, { backgroundColor: colors.muted, color: colors.foreground, borderColor: colors.border }]} placeholder="Set initial password" placeholderTextColor={colors.mutedForeground} value={password} onChangeText={setPassword} secureTextEntry autoCapitalize="none" returnKeyType="done" onSubmitEditing={Keyboard.dismiss} />
+                </>
+              )}
+
+              <Text style={[styles.label, { color: colors.mutedForeground }]}>SUBJECT</Text>
+              <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8, marginBottom: 12 }}>
+                {SUBJECTS.map((s) => (
+                  <Pressable key={s} onPress={() => setSubject(s)} style={[styles.chip, { backgroundColor: subject === s ? "#22C55E" : colors.muted }]}>
+                    <Text style={[styles.chipText, { color: subject === s ? "#fff" : colors.mutedForeground }]}>{s}</Text>
+                  </Pressable>
+                ))}
+              </View>
+
               <Text style={[styles.label, { color: colors.mutedForeground }]}>AVATAR</Text>
               <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 12 }}>
                 {TEACHER_AVATARS.map((a) => (
                   <Pressable key={a} onPress={() => setAvatar(a)} style={[styles.avatarOpt, { backgroundColor: avatar === a ? "#EF4444" + "33" : colors.muted, borderColor: avatar === a ? "#EF4444" : "transparent" }]}>
                     <Text style={{ fontSize: 22 }}>{a}</Text>
-                  </Pressable>
-                ))}
-              </ScrollView>
-
-              <Text style={[styles.label, { color: colors.mutedForeground }]}>FULL NAME</Text>
-              <TextInput style={[styles.input, { backgroundColor: colors.muted, color: colors.foreground, borderColor: colors.border }]} placeholder="Teacher name" placeholderTextColor={colors.mutedForeground} value={name} onChangeText={setName} returnKeyType="next" onSubmitEditing={() => usernameRef.current?.focus()} />
-              <Text style={[styles.label, { color: colors.mutedForeground }]}>USERNAME</Text>
-              <TextInput ref={usernameRef} style={[styles.input, { backgroundColor: colors.muted, color: colors.foreground, borderColor: colors.border }]} placeholder="username" placeholderTextColor={colors.mutedForeground} value={username} onChangeText={setUsername} autoCapitalize="none" returnKeyType="done" onSubmitEditing={Keyboard.dismiss} />
-
-              <Text style={[styles.label, { color: colors.mutedForeground }]}>SUBJECT</Text>
-              <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 8 }}>
-                {SUBJECTS.map((s) => (
-                  <Pressable key={s} onPress={() => setSubject(s)} style={[styles.chip, { backgroundColor: subject === s ? "#22C55E" : colors.muted }]}>
-                    <Text style={[styles.chipText, { color: subject === s ? "#fff" : colors.mutedForeground }]}>{s}</Text>
                   </Pressable>
                 ))}
               </ScrollView>
