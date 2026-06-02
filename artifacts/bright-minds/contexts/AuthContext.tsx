@@ -19,16 +19,63 @@ const AuthContext = createContext<AuthContextType | null>(null);
 const STORAGE_KEY = "@bright_minds_user";
 const EXTRA_STUDENTS_KEY = "@bm_students";
 const EXTRA_TEACHERS_KEY = "@bm_teachers";
-const OVERRIDES_KEY = "@bm_password_overrides";
+const OVERRIDES_CACHE_KEY = "@bm_password_overrides";
+
+function getApiBase(): string {
+  if (typeof window !== "undefined" && window.location) {
+    return "/api";
+  }
+  const domain = process.env.EXPO_PUBLIC_DOMAIN || "school-helper-hub.replit.app";
+  return `https://${domain}/api`;
+}
 
 async function getOverrides(): Promise<Record<string, string>> {
   try {
-    const raw = await AsyncStorage.getItem(OVERRIDES_KEY);
+    const res = await fetch(`${getApiBase()}/password-overrides`, { cache: "no-store" });
+    if (res.ok) {
+      const data = await res.json() as Record<string, string>;
+      AsyncStorage.setItem(OVERRIDES_CACHE_KEY, JSON.stringify(data)).catch(() => {});
+      return data;
+    }
+  } catch (_) {}
+  try {
+    const raw = await AsyncStorage.getItem(OVERRIDES_CACHE_KEY);
     return raw ? JSON.parse(raw) : {};
   } catch { return {}; }
 }
-async function saveOverrides(overrides: Record<string, string>) {
-  try { await AsyncStorage.setItem(OVERRIDES_KEY, JSON.stringify(overrides)); } catch { }
+
+async function setOverride(username: string, password: string): Promise<void> {
+  const lower = username.toLowerCase();
+  try {
+    await fetch(`${getApiBase()}/password-overrides`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ username: lower, password }),
+    });
+  } catch (_) {}
+  try {
+    const raw = await AsyncStorage.getItem(OVERRIDES_CACHE_KEY);
+    const cache = raw ? JSON.parse(raw) : {};
+    cache[lower] = password;
+    await AsyncStorage.setItem(OVERRIDES_CACHE_KEY, JSON.stringify(cache));
+  } catch (_) {}
+}
+
+async function deleteOverride(username: string): Promise<void> {
+  const lower = username.toLowerCase();
+  try {
+    await fetch(`${getApiBase()}/password-overrides/${encodeURIComponent(lower)}`, {
+      method: "DELETE",
+    });
+  } catch (_) {}
+  try {
+    const raw = await AsyncStorage.getItem(OVERRIDES_CACHE_KEY);
+    if (raw) {
+      const cache = JSON.parse(raw);
+      delete cache[lower];
+      await AsyncStorage.setItem(OVERRIDES_CACHE_KEY, JSON.stringify(cache));
+    }
+  } catch (_) {}
 }
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
@@ -110,8 +157,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     if (effectivePassword !== currentPw) return { success: false, message: "Current password is incorrect." };
     if (newPw.length < 6) return { success: false, message: "New password must be at least 6 characters." };
 
-    overrides[lower] = newPw;
-    await saveOverrides(overrides);
+    await setOverride(lower, newPw);
 
     const updated = { ...user, password: newPw } as AppUser;
     await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(updated));
@@ -145,9 +191,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const adminResetPassword = useCallback(async (username: string, newPassword: string) => {
     if (newPassword.length < 4) return { success: false, message: "Password must be at least 4 characters." };
     const lower = username.toLowerCase();
-    const overrides = await getOverrides();
-    overrides[lower] = newPassword;
-    await saveOverrides(overrides);
+
+    await setOverride(lower, newPassword);
 
     try {
       const [stRaw, tcRaw] = await Promise.all([
@@ -170,9 +215,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const resetAdminToDefault = useCallback(async () => {
-    const overrides = await getOverrides();
-    delete overrides["admin"];
-    await saveOverrides(overrides);
+    await deleteOverride("admin");
   }, []);
 
   return (
