@@ -14,29 +14,32 @@ export default function AdminRegistrationsScreen() {
   const insets = useSafeAreaInsets();
   const { registrations, approveRegistration, rejectRegistration } = useData();
   const [filter, setFilter] = useState<"pending" | "approved" | "rejected" | "all">("pending");
+  const [confirmingId, setConfirmingId] = useState<string | null>(null);
+  const [confirmAction, setConfirmAction] = useState<"approve" | "reject" | null>(null);
 
   const topPt = insets.top + (Platform.OS === "web" ? 67 : 0);
   const botPt = insets.bottom + (Platform.OS === "web" ? 34 : 90);
 
   const filtered = registrations.filter((r) => filter === "all" || r.status === filter);
 
-  const handleApprove = (req: RegistrationRequest) => {
-    Alert.alert("Approve Registration", `Approve ${req.name} as a ${req.role}?`, [
-      { text: "Cancel", style: "cancel" },
-      {
-        text: "Approve ✅", onPress: () => {
-          Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-          approveRegistration(req.id);
-        }
-      },
-    ]);
+  const startConfirm = (id: string, action: "approve" | "reject") => {
+    setConfirmingId(id);
+    setConfirmAction(action);
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
   };
 
-  const handleReject = (req: RegistrationRequest) => {
-    Alert.alert("Reject Registration", `Reject ${req.name}'s request?`, [
-      { text: "Cancel", style: "cancel" },
-      { text: "Reject ❌", style: "destructive", onPress: () => { rejectRegistration(req.id); } },
-    ]);
+  const cancelConfirm = () => { setConfirmingId(null); setConfirmAction(null); };
+
+  const doConfirm = (req: RegistrationRequest) => {
+    if (confirmAction === "approve") {
+      approveRegistration(req.id);
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    } else {
+      rejectRegistration(req.id);
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
+    }
+    setConfirmingId(null);
+    setConfirmAction(null);
   };
 
   const pendingCount = registrations.filter((r) => r.status === "pending").length;
@@ -88,16 +91,37 @@ export default function AdminRegistrationsScreen() {
               </View>
             </View>
             {item.status === "pending" && (
-              <View style={styles.actionRow}>
-                <Pressable onPress={() => handleReject(item)} style={[styles.rejectBtn, { backgroundColor: colors.destructive + "18", borderColor: colors.destructive }]}>
-                  <Ionicons name="close" size={16} color={colors.destructive} />
-                  <Text style={[styles.rejectText, { color: colors.destructive }]}>Reject</Text>
-                </Pressable>
-                <Pressable onPress={() => handleApprove(item)} style={[styles.approveBtn, { backgroundColor: colors.success }]}>
-                  <Ionicons name="checkmark" size={16} color="#fff" />
-                  <Text style={styles.approveBtnText}>Approve & Create Account</Text>
-                </Pressable>
-              </View>
+              confirmingId === item.id ? (
+                <View>
+                  <Text style={[styles.confirmText, { color: colors.foreground }]}>
+                    {confirmAction === "approve"
+                      ? `Approve ${item.name} as a ${item.role}?`
+                      : `Reject ${item.name}'s request?`}
+                  </Text>
+                  <View style={styles.actionRow}>
+                    <Pressable onPress={cancelConfirm} style={[styles.rejectBtn, { backgroundColor: colors.muted, borderColor: colors.border }]}>
+                      <Ionicons name="close" size={16} color={colors.mutedForeground} />
+                      <Text style={[styles.rejectText, { color: colors.mutedForeground }]}>Cancel</Text>
+                    </Pressable>
+                    <Pressable onPress={() => doConfirm(item)}
+                      style={[styles.approveBtn, { backgroundColor: confirmAction === "approve" ? colors.success : colors.destructive }]}>
+                      <Ionicons name={confirmAction === "approve" ? "checkmark" : "close"} size={16} color="#fff" />
+                      <Text style={styles.approveBtnText}>{confirmAction === "approve" ? "Yes, Approve" : "Yes, Reject"}</Text>
+                    </Pressable>
+                  </View>
+                </View>
+              ) : (
+                <View style={styles.actionRow}>
+                  <Pressable onPress={() => startConfirm(item.id, "reject")} style={[styles.rejectBtn, { backgroundColor: colors.destructive + "18", borderColor: colors.destructive }]}>
+                    <Ionicons name="close" size={16} color={colors.destructive} />
+                    <Text style={[styles.rejectText, { color: colors.destructive }]}>Reject</Text>
+                  </Pressable>
+                  <Pressable onPress={() => startConfirm(item.id, "approve")} style={[styles.approveBtn, { backgroundColor: colors.success }]}>
+                    <Ionicons name="checkmark" size={16} color="#fff" />
+                    <Text style={styles.approveBtnText}>Approve & Create Account</Text>
+                  </Pressable>
+                </View>
+              )
             )}
           </View>
         )}
@@ -129,6 +153,7 @@ const styles = StyleSheet.create({
   cardDate: { fontSize: 11, fontFamily: "Inter_400Regular", marginTop: 4 },
   statusBadge: { borderRadius: 20, paddingHorizontal: 10, paddingVertical: 6 },
   statusText: { fontSize: 11, fontFamily: "Inter_700Bold" },
+  confirmText: { fontSize: 13, fontFamily: "Inter_600SemiBold", marginBottom: 10 },
   actionRow: { flexDirection: "row", gap: 10 },
   rejectBtn: { flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, borderRadius: 10, paddingVertical: 10, borderWidth: 1.5 },
   rejectText: { fontSize: 13, fontFamily: "Inter_700Bold" },

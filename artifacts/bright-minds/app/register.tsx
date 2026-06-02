@@ -28,18 +28,21 @@ export default function RegisterScreen() {
   const [gradeVal, setGradeVal] = useState(() => grades[0]?.grade ?? "4");
   const [classVal, setClassVal] = useState(() => grades[0]?.classes[0] ?? "4S");
   const [loading, setLoading] = useState(false);
+  const [submitted, setSubmitted] = useState(false);
 
   const classesForGrade = grades.find((g) => g.grade === gradeVal)?.classes ?? [];
 
   const topPt = insets.top + (Platform.OS === "web" ? 67 : 0);
 
   const handleRegister = () => {
+    if (loading || submitted) return;
     if (!name.trim() || !username.trim() || !password.trim()) {
       Alert.alert("Missing Info", "Please fill in all required fields.");
       return;
     }
     if (password.length < 6) { Alert.alert("Weak Password", "Password must be at least 6 characters."); return; }
     setLoading(true);
+    setSubmitted(true);
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     const req: RegistrationRequest = {
       id: genId(), name: name.trim(), username: username.trim().toLowerCase(), password,
@@ -48,12 +51,11 @@ export default function RegisterScreen() {
       status: "pending", createdAt: new Date().toISOString(),
     };
     addRegistration(req);
-    setLoading(false);
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    router.replace("/login");
     Alert.alert(
       "Registration Submitted! 🎉",
-      "Your request has been sent to the admin for approval. You will be notified when approved. Please log in once your account is approved.",
-      [{ text: "Go to Login", onPress: () => router.replace("/login") }]
+      "Your request has been sent to the admin for approval. You can log in once your account is approved."
     );
   };
 
