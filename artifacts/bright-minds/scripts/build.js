@@ -556,12 +556,64 @@ async function main() {
   console.log("Updating manifests and creating landing page...");
   updateManifests(manifests, timestamp, baseUrl, assetsByHash);
 
-  console.log("Build complete! Deploy to:", baseUrl);
+  console.log("Native build complete! Deploy to:", baseUrl);
 
   if (metroProcess) {
     metroProcess.kill();
+    metroProcess = null;
   }
+
+  await buildWeb();
+
   process.exit(0);
+}
+
+async function buildWeb() {
+  console.log("Building web version for browser access...");
+  const webOutputDir = path.join(projectRoot, "static-build", "web");
+
+  if (fs.existsSync(webOutputDir)) {
+    fs.rmSync(webOutputDir, { recursive: true });
+  }
+
+  return new Promise((resolve) => {
+    const webProcess = spawn(
+      "pnpm",
+      ["exec", "expo", "export", "--platform", "web", "--output-dir", webOutputDir],
+      {
+        stdio: ["ignore", "pipe", "pipe"],
+        cwd: projectRoot,
+        env: { ...process.env },
+      },
+    );
+
+    if (webProcess.stdout) {
+      webProcess.stdout.on("data", (data) => {
+        const output = data.toString().trim();
+        if (output) console.log(`[Web] ${output}`);
+      });
+    }
+    if (webProcess.stderr) {
+      webProcess.stderr.on("data", (data) => {
+        const output = data.toString().trim();
+        if (output) console.error(`[Web Error] ${output}`);
+      });
+    }
+
+    webProcess.on("close", (code) => {
+      if (code === 0) {
+        console.log("Web build complete — app is accessible in any browser!");
+      } else {
+        console.warn(`Web build exited with code ${code}. App will still work via Expo Go.`);
+      }
+      resolve();
+    });
+
+    webProcess.on("error", (err) => {
+      console.warn(`Web build error: ${err.message}. Continuing without web version.`);
+      resolve();
+    });
+  });
 }
 
 main().catch((error) => {
