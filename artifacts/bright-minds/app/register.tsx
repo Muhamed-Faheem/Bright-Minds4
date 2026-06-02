@@ -16,7 +16,7 @@ function genId() { return "reg_" + Date.now().toString() + Math.random().toStrin
 export default function RegisterScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
-  const { addRegistration, customSubjects } = useData();
+  const { addRegistration, customSubjects, grades } = useData();
   const allSubjects = [...SUBJECTS, ...customSubjects];
 
   const [role, setRole] = useState<"student" | "teacher">("student");
@@ -25,8 +25,11 @@ export default function RegisterScreen() {
   const [password, setPassword] = useState("");
   const [isIslamic, setIsIslamic] = useState(false);
   const [subject, setSubject] = useState(SUBJECTS[0]);
-  const [classVal, setClassVal] = useState("4S");
+  const [gradeVal, setGradeVal] = useState(() => grades[0]?.grade ?? "4");
+  const [classVal, setClassVal] = useState(() => grades[0]?.classes[0] ?? "4S");
   const [loading, setLoading] = useState(false);
+
+  const classesForGrade = grades.find((g) => g.grade === gradeVal)?.classes ?? [];
 
   const topPt = insets.top + (Platform.OS === "web" ? 67 : 0);
 
@@ -40,7 +43,7 @@ export default function RegisterScreen() {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     const req: RegistrationRequest = {
       id: genId(), name: name.trim(), username: username.trim().toLowerCase(), password,
-      role, grade: "4", class: classVal, isIslamic: role === "student" ? isIslamic : undefined,
+      role, grade: gradeVal, class: classVal, isIslamic: role === "student" ? isIslamic : undefined,
       subject: role === "teacher" ? subject : undefined,
       status: "pending", createdAt: new Date().toISOString(),
     };
@@ -110,14 +113,28 @@ export default function RegisterScreen() {
             <TextInput style={[styles.input, { color: colors.foreground }]} placeholder="Min 6 characters" placeholderTextColor={colors.mutedForeground} value={password} onChangeText={setPassword} secureTextEntry />
           </View>
 
-          <Text style={[styles.label, { color: colors.mutedForeground }]}>CLASS</Text>
-          <View style={styles.classRow}>
-            {["4S", "4A", "4B", "4C"].map((c) => (
-              <Pressable key={c} onPress={() => setClassVal(c)} style={[styles.classChip, { backgroundColor: classVal === c ? colors.primary : colors.muted }]}>
-                <Text style={[styles.classChipText, { color: classVal === c ? "#fff" : colors.mutedForeground }]}>{c}</Text>
+          <Text style={[styles.label, { color: colors.mutedForeground }]}>GRADE</Text>
+          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8, marginBottom: 8 }}>
+            {grades.map((g) => (
+              <Pressable key={g.grade} onPress={() => { setGradeVal(g.grade); setClassVal(g.classes[0] ?? ""); }}
+                style={[styles.classChip, { backgroundColor: gradeVal === g.grade ? colors.primary : colors.muted }]}>
+                <Text style={[styles.classChipText, { color: gradeVal === g.grade ? "#fff" : colors.mutedForeground }]}>Grade {g.grade}</Text>
               </Pressable>
             ))}
           </View>
+
+          <Text style={[styles.label, { color: colors.mutedForeground }]}>DIVISION</Text>
+          {classesForGrade.length > 0 ? (
+            <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8, marginBottom: 8 }}>
+              {classesForGrade.map((c) => (
+                <Pressable key={c} onPress={() => setClassVal(c)} style={[styles.classChip, { backgroundColor: classVal === c ? colors.primary : colors.muted }]}>
+                  <Text style={[styles.classChipText, { color: classVal === c ? "#fff" : colors.mutedForeground }]}>{c}</Text>
+                </Pressable>
+              ))}
+            </View>
+          ) : (
+            <Text style={[{ color: colors.mutedForeground, fontSize: 12, fontFamily: "Inter_400Regular", marginBottom: 8 }]}>No divisions for this grade</Text>
+          )}
 
           {role === "student" && (
             <Pressable onPress={() => setIsIslamic((p) => !p)} style={[styles.toggleRow, { backgroundColor: colors.muted, borderColor: colors.border }]}>

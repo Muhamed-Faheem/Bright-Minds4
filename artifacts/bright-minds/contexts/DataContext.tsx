@@ -67,6 +67,8 @@ interface DataContextType {
   addQuizResult: (result: QuizResult) => void;
   getWeakSubject: (studentId: string) => string;
   addGrade: (grade: GradeConfig) => void;
+  updateGrade: (grade: GradeConfig) => void;
+  removeGrade: (gradeId: string) => void;
   addCustomSubject: (subject: string) => void;
 }
 
@@ -341,6 +343,22 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
     });
   }, []);
 
+  const updateGrade = useCallback((grade: GradeConfig) => {
+    setGrades((prev) => {
+      const u = prev.map((g) => g.grade === grade.grade ? grade : g);
+      persistShared("grades", KEYS.grades, u);
+      return u;
+    });
+  }, []);
+
+  const removeGrade = useCallback((gradeId: string) => {
+    setGrades((prev) => {
+      const u = prev.filter((g) => g.grade !== gradeId);
+      persistShared("grades", KEYS.grades, u);
+      return u;
+    });
+  }, []);
+
   const addCustomSubject = useCallback((subject: string) => {
     const trimmed = subject.trim();
     if (!trimmed) return;
@@ -383,7 +401,7 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
       addStudent, removeStudent, updateStudent,
       addTeacher, removeTeacher, updateTeacher,
       addRegistration, approveRegistration, rejectRegistration,
-      addCompletedLesson, addQuizResult, getWeakSubject, addGrade, addCustomSubject,
+      addCompletedLesson, addQuizResult, getWeakSubject, addGrade, updateGrade, removeGrade, addCustomSubject,
       unlockLocation, completeChallenge,
     }}>
       {children}
