@@ -1,6 +1,7 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import React, { createContext, useCallback, useContext, useEffect, useState } from "react";
 import { AppUser, SEED_ADMINS, SEED_PARENTS, SEED_STUDENTS, SEED_TEACHERS } from "@/data/seedData";
+import { getApiBase } from "@/utils/api";
 
 interface AuthContextType {
   user: AppUser | null;
@@ -20,14 +21,6 @@ const STORAGE_KEY = "@bright_minds_user";
 const EXTRA_STUDENTS_KEY = "@bm_students";
 const EXTRA_TEACHERS_KEY = "@bm_teachers";
 const OVERRIDES_CACHE_KEY = "@bm_password_overrides";
-
-function getApiBase(): string {
-  if (typeof window !== "undefined" && window.location) {
-    return "/api";
-  }
-  const domain = process.env.EXPO_PUBLIC_DOMAIN || "school-helper-hub.replit.app";
-  return `https://${domain}/api`;
-}
 
 async function getOverrides(): Promise<Record<string, string>> {
   try {

@@ -7,6 +7,7 @@ import {
   getDailyChallenges,
 } from "@/data/seedData";
 import { SEED_AI_LESSONS, AILesson, GRADE_STRUCTURE, GradeConfig } from "@/data/aiLessons";
+import { getApiBase } from "@/utils/api";
 
 export interface QuizResult {
   quizId: string;
@@ -93,6 +94,50 @@ function todayDateStr() {
   return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
 }
 
+async function loadShared<T>(collection: string, cacheKey: string, fallback: T[]): Promise<{ data: T[]; isNew: boolean }> {
+  try {
+    const res = await fetch(`${getApiBase()}/data/${collection}`, { cache: "no-store" });
+    if (res.ok) {
+      const apiData = await res.json() as T[];
+      AsyncStorage.setItem(cacheKey, JSON.stringify(apiData)).catch(() => {});
+      return { data: apiData, isNew: false };
+    }
+    if (res.status === 404) {
+      const cached = await AsyncStorage.getItem(cacheKey).catch(() => null);
+      if (cached) {
+        const local = JSON.parse(cached) as T[];
+        return { data: local, isNew: true };
+      }
+      return { data: fallback, isNew: true };
+    }
+  } catch (_) {}
+  try {
+    const raw = await AsyncStorage.getItem(cacheKey);
+    if (raw) return { data: JSON.parse(raw) as T[], isNew: false };
+  } catch (_) {}
+  return { data: fallback, isNew: false };
+}
+
+function pushToApi(collection: string, data: unknown[]) {
+  fetch(`${getApiBase()}/data/${collection}`, {
+    method: "PUT",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify(data),
+  }).catch(() => {});
+}
+
+function persistShared<T>(collection: string, cacheKey: string, data: T[]) {
+  AsyncStorage.setItem(cacheKey, JSON.stringify(data)).catch(() => {});
+  pushToApi(collection, data as unknown[]);
+  if (cacheKey === KEYS.students || cacheKey === KEYS.teachers) {
+    AsyncStorage.setItem(cacheKey, JSON.stringify(data)).catch(() => {});
+  }
+}
+
+function persistLocal(key: string, value: unknown) {
+  AsyncStorage.setItem(key, JSON.stringify(value)).catch(() => {});
+}
+
 export function DataProvider({ children }: { children: React.ReactNode }) {
   const [quizzes, setQuizzes] = useState<Quiz[]>(SEED_QUIZZES);
   const [homework, setHomework] = useState<Homework[]>(SEED_HOMEWORK);
@@ -113,26 +158,52 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     const load = async () => {
       try {
-        const keys = Object.values(KEYS);
-        const vals = await Promise.all(keys.map((k) => AsyncStorage.getItem(k)));
-        const [qRaw, hwRaw, ttRaw, wpRaw, stRaw, tcRaw, regRaw, clRaw, lsRaw, qrRaw, grRaw, csRaw, ulRaw] = vals;
-        if (qRaw) setQuizzes(JSON.parse(qRaw));
-        if (hwRaw) setHomework(JSON.parse(hwRaw));
-        if (ttRaw) setTimetable(JSON.parse(ttRaw));
-        if (wpRaw) setWeeklyPlans(JSON.parse(wpRaw));
-        if (stRaw) setStudents(JSON.parse(stRaw));
-        if (tcRaw) setTeachers(JSON.parse(tcRaw));
-        if (regRaw) setRegistrations(JSON.parse(regRaw));
+        const [
+          { data: q, isNew: qNew },
+          { data: hw, isNew: hwNew },
+          { data: tt, isNew: ttNew },
+          { data: wp, isNew: wpNew },
+          { data: st, isNew: stNew },
+          { data: tc, isNew: tcNew },
+          { data: reg, isNew: regNew },
+          { data: gr, isNew: grNew },
+          { data: cs, isNew: csNew },
+        ] = await Promise.all([
+          loadShared<Quiz>("quizzes", KEYS.quizzes, SEED_QUIZZES),
+          loadShared<Homework>("homework", KEYS.homework, SEED_HOMEWORK),
+          loadShared<TimetableEntry>("timetable", KEYS.timetable, SEED_TIMETABLE),
+          loadShared<WeeklyPlan>("weeklyPlans", KEYS.weeklyPlans, []),
+          loadShared<Student>("students", KEYS.students, SEED_STUDENTS),
+          loadShared<Teacher>("teachers", KEYS.teachers, SEED_TEACHERS),
+          loadShared<RegistrationRequest>("registrations", KEYS.registrations, []),
+          loadShared<GradeConfig>("grades", KEYS.grades, GRADE_STRUCTURE),
+          loadShared<string>("customSubjects", KEYS.customSubjects, []),
+        ]);
+
+        setQuizzes(q); if (qNew) pushToApi("quizzes", q as unknown[]);
+        setHomework(hw); if (hwNew) pushToApi("homework", hw as unknown[]);
+        setTimetable(tt); if (ttNew) pushToApi("timetable", tt as unknown[]);
+        setWeeklyPlans(wp); if (wpNew) pushToApi("weeklyPlans", wp as unknown[]);
+        setStudents(st); if (stNew) pushToApi("students", st as unknown[]);
+        setTeachers(tc); if (tcNew) pushToApi("teachers", tc as unknown[]);
+        setRegistrations(reg); if (regNew) pushToApi("registrations", reg as unknown[]);
+        setGrades(gr); if (grNew) pushToApi("grades", gr as unknown[]);
+        setCustomSubjects(cs as string[]); if (csNew) pushToApi("customSubjects", cs as unknown[]);
+
+        const [clRaw, lsRaw, qrRaw, ulRaw, dcRaw] = await Promise.all([
+          AsyncStorage.getItem(KEYS.completedLessons),
+          AsyncStorage.getItem(KEYS.lessonStreak),
+          AsyncStorage.getItem(KEYS.quizResults),
+          AsyncStorage.getItem(KEYS.unlockedLocations),
+          AsyncStorage.getItem(KEYS.dailyChallenges),
+        ]);
         if (clRaw) {
           const cls: CompletedLesson[] = JSON.parse(clRaw);
           setCompletedLessons(cls.map((c) => c.lessonId));
         }
         if (lsRaw) setLessonStreak(JSON.parse(lsRaw));
         if (qrRaw) setQuizResults(JSON.parse(qrRaw));
-        if (grRaw) setGrades(JSON.parse(grRaw));
-        if (csRaw) setCustomSubjects(JSON.parse(csRaw));
         if (ulRaw) setUnlockedLocations(JSON.parse(ulRaw));
-        const dcRaw = await AsyncStorage.getItem(KEYS.dailyChallenges);
         if (dcRaw) {
           const stored: { date: string; ids: string[] } = JSON.parse(dcRaw);
           if (stored.date === todayDateStr()) setCompletedChallengeIds(stored.ids);
@@ -142,24 +213,20 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
     load();
   }, []);
 
-  const persist = async (key: string, value: unknown) => {
-    try { await AsyncStorage.setItem(key, JSON.stringify(value)); } catch (_) {}
-  };
-
   const addHomework = useCallback((hw: Homework) => {
-    setHomework((prev) => { const u = [hw, ...prev]; persist(KEYS.homework, u); return u; });
+    setHomework((prev) => { const u = [hw, ...prev]; persistShared("homework", KEYS.homework, u); return u; });
   }, []);
   const removeHomework = useCallback((id: string) => {
-    setHomework((prev) => { const u = prev.filter((h) => h.id !== id); persist(KEYS.homework, u); return u; });
+    setHomework((prev) => { const u = prev.filter((h) => h.id !== id); persistShared("homework", KEYS.homework, u); return u; });
   }, []);
   const addQuiz = useCallback((quiz: Quiz) => {
-    setQuizzes((prev) => { const u = [quiz, ...prev]; persist(KEYS.quizzes, u); return u; });
+    setQuizzes((prev) => { const u = [quiz, ...prev]; persistShared("quizzes", KEYS.quizzes, u); return u; });
   }, []);
   const removeQuiz = useCallback((id: string) => {
-    setQuizzes((prev) => { const u = prev.filter((q) => q.id !== id); persist(KEYS.quizzes, u); return u; });
+    setQuizzes((prev) => { const u = prev.filter((q) => q.id !== id); persistShared("quizzes", KEYS.quizzes, u); return u; });
   }, []);
   const updateQuiz = useCallback((quiz: Quiz) => {
-    setQuizzes((prev) => { const u = prev.map((q) => q.id === quiz.id ? quiz : q); persist(KEYS.quizzes, u); return u; });
+    setQuizzes((prev) => { const u = prev.map((q) => q.id === quiz.id ? quiz : q); persistShared("quizzes", KEYS.quizzes, u); return u; });
   }, []);
   const submitHomework = useCallback((homeworkId: string, studentId: string, studentName: string, note: string) => {
     setHomework((prev) => {
@@ -167,15 +234,15 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
         if (hw.id !== homeworkId || hw.submissions.some((s) => s.studentId === studentId)) return hw;
         return { ...hw, submissions: [...hw.submissions, { studentId, studentName, submittedAt: new Date().toISOString(), note, completed: true }] };
       });
-      persist(KEYS.homework, updated);
+      persistShared("homework", KEYS.homework, updated);
       return updated;
     });
   }, []);
   const addWeeklyPlan = useCallback((plan: WeeklyPlan) => {
-    setWeeklyPlans((prev) => { const u = [plan, ...prev]; persist(KEYS.weeklyPlans, u); return u; });
+    setWeeklyPlans((prev) => { const u = [plan, ...prev]; persistShared("weeklyPlans", KEYS.weeklyPlans, u); return u; });
   }, []);
   const updateTimetable = useCallback((entries: TimetableEntry[]) => {
-    setTimetable(entries); persist(KEYS.timetable, entries);
+    setTimetable(entries); persistShared("timetable", KEYS.timetable, entries);
   }, []);
   const getTodayTimetable = useCallback(() => {
     const days = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
@@ -183,72 +250,73 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
     const todayEntries = timetable.filter((t) => t.day === today);
     return todayEntries.length > 0 ? todayEntries : timetable.filter((t) => t.day === "Monday");
   }, [timetable]);
+
   const addStudent = useCallback((student: Student) => {
-    setStudents((prev) => { const u = [...prev, student]; persist(KEYS.students, u); return u; });
+    setStudents((prev) => { const u = [...prev, student]; persistShared("students", KEYS.students, u); return u; });
   }, []);
   const removeStudent = useCallback((id: string) => {
-    setStudents((prev) => { const u = prev.filter((s) => s.id !== id); persist(KEYS.students, u); return u; });
+    setStudents((prev) => { const u = prev.filter((s) => s.id !== id); persistShared("students", KEYS.students, u); return u; });
   }, []);
   const updateStudent = useCallback((student: Student) => {
-    setStudents((prev) => { const u = prev.map((s) => s.id === student.id ? student : s); persist(KEYS.students, u); return u; });
+    setStudents((prev) => { const u = prev.map((s) => s.id === student.id ? student : s); persistShared("students", KEYS.students, u); return u; });
   }, []);
   const addTeacher = useCallback((teacher: Teacher) => {
-    setTeachers((prev) => { const u = [...prev, teacher]; persist(KEYS.teachers, u); return u; });
+    setTeachers((prev) => { const u = [...prev, teacher]; persistShared("teachers", KEYS.teachers, u); return u; });
   }, []);
   const removeTeacher = useCallback((id: string) => {
-    setTeachers((prev) => { const u = prev.filter((t) => t.id !== id); persist(KEYS.teachers, u); return u; });
+    setTeachers((prev) => { const u = prev.filter((t) => t.id !== id); persistShared("teachers", KEYS.teachers, u); return u; });
   }, []);
   const updateTeacher = useCallback((teacher: Teacher) => {
-    setTeachers((prev) => { const u = prev.map((t) => t.id === teacher.id ? teacher : t); persist(KEYS.teachers, u); return u; });
+    setTeachers((prev) => { const u = prev.map((t) => t.id === teacher.id ? teacher : t); persistShared("teachers", KEYS.teachers, u); return u; });
   }, []);
   const addRegistration = useCallback((req: RegistrationRequest) => {
-    setRegistrations((prev) => { const u = [req, ...prev]; persist(KEYS.registrations, u); return u; });
+    setRegistrations((prev) => { const u = [req, ...prev]; persistShared("registrations", KEYS.registrations, u); return u; });
   }, []);
   const approveRegistration = useCallback((id: string) => {
     setRegistrations((prev) => {
       const req = prev.find((r) => r.id === id);
       if (!req) return prev;
       const updated = prev.map((r) => r.id === id ? { ...r, status: "approved" as const } : r);
-      persist(KEYS.registrations, updated);
+      persistShared("registrations", KEYS.registrations, updated);
       if (req.role === "student") {
         const newStudent: Student = {
           id: `s_${id}`, name: req.name, username: req.username, password: req.password,
           role: "student", grade: req.grade ?? "4", class: req.class ?? "4S",
           isIslamic: req.isIslamic ?? false, points: 0, avatar: "🧑", badges: [], rank: 99, approved: true,
         };
-        setStudents((sPrev) => { const u = [...sPrev, newStudent]; persist(KEYS.students, u); return u; });
+        setStudents((sPrev) => { const u = [...sPrev, newStudent]; persistShared("students", KEYS.students, u); return u; });
       } else {
         const newTeacher: Teacher = {
           id: `t_${id}`, name: req.name, username: req.username, password: req.password,
           role: "teacher", subject: req.subject ?? "Mathematics", class: req.class ?? "4S",
           avatar: "👩‍🏫", approved: true,
         };
-        setTeachers((tPrev) => { const u = [...tPrev, newTeacher]; persist(KEYS.teachers, u); return u; });
+        setTeachers((tPrev) => { const u = [...tPrev, newTeacher]; persistShared("teachers", KEYS.teachers, u); return u; });
       }
       return updated;
     });
   }, []);
   const rejectRegistration = useCallback((id: string) => {
-    setRegistrations((prev) => { const u = prev.map((r) => r.id === id ? { ...r, status: "rejected" as const } : r); persist(KEYS.registrations, u); return u; });
+    setRegistrations((prev) => { const u = prev.map((r) => r.id === id ? { ...r, status: "rejected" as const } : r); persistShared("registrations", KEYS.registrations, u); return u; });
   }, []);
 
   const addCompletedLesson = useCallback((lessonId: string, xp: number) => {
     setCompletedLessons((prev) => {
       if (prev.includes(lessonId)) return prev;
       const updated = [...prev, lessonId];
-      const clData: CompletedLesson[] = updated.map((id) => ({ lessonId: id, completedAt: new Date().toISOString(), xp }));
-      persist(KEYS.completedLessons, clData);
+      const clData: CompletedLesson[] = updated.map((lid) => ({ lessonId: lid, completedAt: new Date().toISOString(), xp }));
+      persistLocal(KEYS.completedLessons, clData);
       return updated;
     });
     setLessonStreak((prev) => {
       const newStreak = prev + 1;
-      persist(KEYS.lessonStreak, newStreak);
+      persistLocal(KEYS.lessonStreak, newStreak);
       return newStreak;
     });
   }, []);
 
   const addQuizResult = useCallback((result: QuizResult) => {
-    setQuizResults((prev) => { const u = [...prev, result]; persist(KEYS.quizResults, u); return u; });
+    setQuizResults((prev) => { const u = [...prev, result]; persistLocal(KEYS.quizResults, u); return u; });
   }, []);
 
   const getWeakSubject = useCallback((studentId: string) => {
@@ -268,7 +336,7 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
     setGrades((prev) => {
       if (prev.some((g) => g.grade === grade.grade)) return prev;
       const u = [...prev, grade].sort((a, b) => parseInt(a.grade) - parseInt(b.grade));
-      persist(KEYS.grades, u);
+      persistShared("grades", KEYS.grades, u);
       return u;
     });
   }, []);
@@ -279,7 +347,7 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
     setCustomSubjects((prev) => {
       if (prev.includes(trimmed)) return prev;
       const u = [...prev, trimmed];
-      persist(KEYS.customSubjects, u);
+      persistShared("customSubjects", KEYS.customSubjects, u);
       return u;
     });
   }, []);
@@ -288,7 +356,7 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
     setUnlockedLocations((prev) => {
       if (prev.includes(locationId)) return prev;
       const u = [...prev, locationId];
-      persist(KEYS.unlockedLocations, u);
+      persistLocal(KEYS.unlockedLocations, u);
       return u;
     });
   }, []);
@@ -297,7 +365,7 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
     setCompletedChallengeIds((prev) => {
       if (prev.includes(id)) return prev;
       const u = [...prev, id];
-      persist(KEYS.dailyChallenges, { date: todayDateStr(), ids: u });
+      persistLocal(KEYS.dailyChallenges, { date: todayDateStr(), ids: u });
       return u;
     });
   }, []);
