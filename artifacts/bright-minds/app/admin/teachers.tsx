@@ -17,7 +17,9 @@ export default function AdminTeachersScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const { adminResetPassword } = useAuth();
-  const { teachers, addTeacher, removeTeacher, updateTeacher, grades } = useData();
+  const { teachers, addTeacher, removeTeacher, updateTeacher, grades, customSubjects, addCustomSubject } = useData();
+  const allSubjects = [...SUBJECTS, ...customSubjects];
+  const [newSubjectInput, setNewSubjectInput] = useState("");
 
   const [selectedTeacher, setSelectedTeacher] = useState<Teacher | null>(null);
   const [showForm, setShowForm] = useState(false);
@@ -214,12 +216,41 @@ export default function AdminTeachersScreen() {
               )}
 
               <Text style={[styles.label, { color: colors.mutedForeground }]}>SUBJECT</Text>
-              <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8, marginBottom: 12 }}>
-                {SUBJECTS.map((s) => (
+              <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8, marginBottom: 10 }}>
+                {allSubjects.map((s) => (
                   <Pressable key={s} onPress={() => setSubject(s)} style={[styles.chip, { backgroundColor: subject === s ? "#22C55E" : colors.muted }]}>
                     <Text style={[styles.chipText, { color: subject === s ? "#fff" : colors.mutedForeground }]}>{s}</Text>
                   </Pressable>
                 ))}
+              </View>
+              <View style={{ flexDirection: "row", gap: 8, marginBottom: 12, alignItems: "center" }}>
+                <TextInput
+                  style={[styles.input, { flex: 1, marginBottom: 0, backgroundColor: colors.muted, color: colors.foreground, borderColor: colors.border }]}
+                  placeholder="Add new subject…"
+                  placeholderTextColor={colors.mutedForeground}
+                  value={newSubjectInput}
+                  onChangeText={setNewSubjectInput}
+                  autoCapitalize="words"
+                  returnKeyType="done"
+                  onSubmitEditing={() => {
+                    if (newSubjectInput.trim()) {
+                      addCustomSubject(newSubjectInput.trim());
+                      setSubject(newSubjectInput.trim());
+                      setNewSubjectInput("");
+                    }
+                  }}
+                />
+                <Pressable
+                  onPress={() => {
+                    if (newSubjectInput.trim()) {
+                      addCustomSubject(newSubjectInput.trim());
+                      setSubject(newSubjectInput.trim());
+                      setNewSubjectInput("");
+                    }
+                  }}
+                  style={{ backgroundColor: "#22C55E", borderRadius: 10, paddingHorizontal: 14, paddingVertical: 12 }}>
+                  <Text style={{ color: "#fff", fontFamily: "Inter_700Bold", fontSize: 13 }}>Add</Text>
+                </Pressable>
               </View>
 
               <Text style={[styles.label, { color: colors.mutedForeground }]}>AVATAR</Text>

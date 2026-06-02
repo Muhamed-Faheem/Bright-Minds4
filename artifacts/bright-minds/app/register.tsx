@@ -16,7 +16,8 @@ function genId() { return "reg_" + Date.now().toString() + Math.random().toStrin
 export default function RegisterScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
-  const { addRegistration } = useData();
+  const { addRegistration, customSubjects } = useData();
+  const allSubjects = [...SUBJECTS, ...customSubjects];
 
   const [role, setRole] = useState<"student" | "teacher">("student");
   const [name, setName] = useState("");
@@ -133,13 +134,13 @@ export default function RegisterScreen() {
           {role === "teacher" && (
             <>
               <Text style={[styles.label, { color: colors.mutedForeground }]}>SUBJECT *</Text>
-              <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 8 }}>
-                {SUBJECTS.map((s) => (
+              <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8, marginBottom: 8 }}>
+                {allSubjects.map((s) => (
                   <Pressable key={s} onPress={() => setSubject(s)} style={[styles.subjectChip, { backgroundColor: subject === s ? colors.green : colors.muted }]}>
                     <Text style={[styles.subjectChipText, { color: subject === s ? "#fff" : colors.mutedForeground }]}>{s}</Text>
                   </Pressable>
                 ))}
-              </ScrollView>
+              </View>
             </>
           )}
 
