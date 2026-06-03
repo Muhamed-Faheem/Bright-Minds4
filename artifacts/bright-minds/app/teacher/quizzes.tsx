@@ -58,12 +58,7 @@ export default function TeacherQuizzesScreen() {
     Alert.alert("Published! 🎉", `"${newQuiz.title}" is now live for students.`);
   };
 
-  const handleDelete = (quiz: Quiz) => {
-    Alert.alert("Delete Quiz", `Remove "${quiz.title}"?`, [
-      { text: "Cancel", style: "cancel" },
-      { text: "Delete", style: "destructive", onPress: () => { removeQuiz(quiz.id); setSelectedQuiz(null); } },
-    ]);
-  };
+  const [deletingId, setDeletingId] = useState<string | null>(null);
 
   const updateQ = (i: number, field: keyof DraftQuestion, val: string | number) => {
     setQuestions((prev) => prev.map((q, idx) => idx === i ? { ...q, [field]: val } : q));
@@ -95,9 +90,20 @@ export default function TeacherQuizzesScreen() {
                 </View>
                 <View style={styles.quizTopRight}>
                   <Text style={[styles.qCount, { color: colors.mutedForeground }]}>{item.questions.length} Qs</Text>
-                  <Pressable onPress={() => handleDelete(item)} style={[styles.trashBtn, { backgroundColor: colors.destructive + "18" }]}>
-                    <Ionicons name="trash-outline" size={14} color={colors.destructive} />
-                  </Pressable>
+                  {deletingId === item.id ? (
+                    <>
+                      <Pressable onPress={() => setDeletingId(null)} style={[styles.trashBtn, { backgroundColor: colors.muted }]}>
+                        <Ionicons name="close" size={14} color={colors.mutedForeground} />
+                      </Pressable>
+                      <Pressable onPress={() => { removeQuiz(item.id); setDeletingId(null); }} style={[styles.trashBtn, { backgroundColor: colors.destructive }]}>
+                        <Ionicons name="checkmark" size={14} color="#fff" />
+                      </Pressable>
+                    </>
+                  ) : (
+                    <Pressable onPress={(e) => { e.stopPropagation?.(); setDeletingId(item.id); }} style={[styles.trashBtn, { backgroundColor: colors.destructive + "18" }]}>
+                      <Ionicons name="trash-outline" size={14} color={colors.destructive} />
+                    </Pressable>
+                  )}
                 </View>
               </View>
               <Text style={[styles.quizTitle, { color: colors.foreground }]}>{item.title}</Text>
@@ -143,10 +149,22 @@ export default function TeacherQuizzesScreen() {
                     ))}
                   </View>
                 ))}
-                <Pressable onPress={() => handleDelete(selectedQuiz)} style={[styles.deleteBtn, { backgroundColor: colors.destructive }]}>
-                  <Ionicons name="trash-outline" size={16} color="#fff" />
-                  <Text style={styles.deleteBtnTxtW}>Delete Quiz</Text>
-                </Pressable>
+                {deletingId === selectedQuiz.id ? (
+                  <View style={{ flexDirection: "row", gap: 10 }}>
+                    <Pressable onPress={() => setDeletingId(null)} style={[styles.deleteBtn, { flex: 1, backgroundColor: colors.muted }]}>
+                      <Text style={{ color: colors.mutedForeground, fontFamily: "Inter_600SemiBold", fontSize: 14 }}>Cancel</Text>
+                    </Pressable>
+                    <Pressable onPress={() => { removeQuiz(selectedQuiz.id); setSelectedQuiz(null); setDeletingId(null); }} style={[styles.deleteBtn, { flex: 1, backgroundColor: colors.destructive }]}>
+                      <Ionicons name="trash-outline" size={16} color="#fff" />
+                      <Text style={styles.deleteBtnTxtW}>Confirm Delete</Text>
+                    </Pressable>
+                  </View>
+                ) : (
+                  <Pressable onPress={() => setDeletingId(selectedQuiz.id)} style={[styles.deleteBtn, { backgroundColor: colors.destructive }]}>
+                    <Ionicons name="trash-outline" size={16} color="#fff" />
+                    <Text style={styles.deleteBtnTxtW}>Delete Quiz</Text>
+                  </Pressable>
+                )}
               </ScrollView>
             )}
             <Pressable onPress={() => setSelectedQuiz(null)} style={[styles.cancelBtn, { backgroundColor: colors.muted, marginTop: 12 }]}>

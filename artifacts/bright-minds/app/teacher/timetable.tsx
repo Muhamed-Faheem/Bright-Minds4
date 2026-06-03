@@ -80,12 +80,7 @@ export default function TeacherTimetableScreen() {
     setShowForm(false); setTime(""); setTeacher(""); setRoom("");
   };
 
-  const handleDelete = (id: string) => {
-    Alert.alert("Delete Entry", "Remove this class from the timetable?", [
-      { text: "Cancel", style: "cancel" },
-      { text: "Delete", style: "destructive", onPress: () => updateTimetable(timetable.filter((t) => t.id !== id)) },
-    ]);
-  };
+  const [deletingId, setDeletingId] = useState<string | null>(null);
 
   return (
     <View style={[styles.screen, { backgroundColor: colors.background }]}>
@@ -128,9 +123,20 @@ export default function TeacherTimetableScreen() {
                 <Pressable onPress={() => openEdit(entry)} style={[styles.iconBtn, { backgroundColor: colors.sky + "22" }]}>
                   <Ionicons name="create-outline" size={15} color={colors.sky} />
                 </Pressable>
-                <Pressable onPress={() => handleDelete(entry.id)} style={[styles.iconBtn, { backgroundColor: colors.destructive + "18" }]}>
-                  <Ionicons name="trash-outline" size={15} color={colors.destructive} />
-                </Pressable>
+                {deletingId === entry.id ? (
+                  <>
+                    <Pressable onPress={() => setDeletingId(null)} style={[styles.iconBtn, { backgroundColor: colors.muted }]}>
+                      <Ionicons name="close" size={15} color={colors.mutedForeground} />
+                    </Pressable>
+                    <Pressable onPress={() => { updateTimetable(timetable.filter((t) => t.id !== entry.id)); setDeletingId(null); }} style={[styles.iconBtn, { backgroundColor: colors.destructive }]}>
+                      <Ionicons name="checkmark" size={15} color="#fff" />
+                    </Pressable>
+                  </>
+                ) : (
+                  <Pressable onPress={() => setDeletingId(entry.id)} style={[styles.iconBtn, { backgroundColor: colors.destructive + "18" }]}>
+                    <Ionicons name="trash-outline" size={15} color={colors.destructive} />
+                  </Pressable>
+                )}
               </View>
             ))
           )}

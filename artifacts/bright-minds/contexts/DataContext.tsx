@@ -46,6 +46,7 @@ interface DataContextType {
   unlockLocation: (locationId: string) => void;
   completeChallenge: (id: string) => void;
   addHomework: (hw: Homework) => void;
+  updateHomework: (hw: Homework) => void;
   removeHomework: (id: string) => void;
   addQuiz: (quiz: Quiz) => void;
   removeQuiz: (id: string) => void;
@@ -217,6 +218,9 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
 
   const addHomework = useCallback((hw: Homework) => {
     setHomework((prev) => { const u = [hw, ...prev]; persistShared("homework", KEYS.homework, u); return u; });
+  }, []);
+  const updateHomework = useCallback((hw: Homework) => {
+    setHomework((prev) => { const u = prev.map((h) => h.id === hw.id ? hw : h); persistShared("homework", KEYS.homework, u); return u; });
   }, []);
   const removeHomework = useCallback((id: string) => {
     setHomework((prev) => { const u = prev.filter((h) => h.id !== id); persistShared("homework", KEYS.homework, u); return u; });
@@ -396,7 +400,7 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
       aiCards: SEED_AI_LEARNING, aiLessons: SEED_AI_LESSONS, weeklyPlans, students, teachers,
       registrations, leaderboard, completedLessons, lessonStreak, quizResults, grades,
       customSubjects, unlockedLocations,
-      addHomework, removeHomework, addQuiz, removeQuiz, updateQuiz, submitHomework,
+      addHomework, updateHomework, removeHomework, addQuiz, removeQuiz, updateQuiz, submitHomework,
       addWeeklyPlan, updateTimetable, getTodayTimetable,
       addStudent, removeStudent, updateStudent,
       addTeacher, removeTeacher, updateTeacher,

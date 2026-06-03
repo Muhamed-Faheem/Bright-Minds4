@@ -54,41 +54,54 @@ export default function TeacherHomeworkScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const { user } = useAuth();
-  const { homework, addHomework, removeHomework } = useData();
+  const { homework, addHomework, updateHomework, removeHomework } = useData();
   const teacher = user?.role === "teacher" ? user : null;
 
   const [showForm, setShowForm] = useState(false);
+  const [editingHw, setEditingHw] = useState<Homework | null>(null);
   const [title, setTitle] = useState("");
   const [subject, setSubject] = useState(SUBJECTS[0]);
   const [instructions, setInstructions] = useState("");
   const [dueDate, setDueDate] = useState(new Date(Date.now() + 3 * 24 * 60 * 60 * 1000));
   const [selectedHw, setSelectedHw] = useState<Homework | null>(null);
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
 
   const topPt = insets.top + (Platform.OS === "web" ? 67 : 0);
   const botPt = insets.bottom + (Platform.OS === "web" ? 34 : 90);
 
-  const closeForm = () => setShowForm(false);
-
-  const handleCreate = () => {
-    Keyboard.dismiss();
-    if (!title.trim() || !instructions.trim()) { Alert.alert("Missing Info", "Please fill title and instructions."); return; }
-    const newHw: Homework = {
-      id: genId(), title: title.trim(), subject, instructions: instructions.trim(),
-      dueDate: dueDate.toISOString(), class: teacher?.class ?? "4S",
-      createdBy: teacher?.id ?? "t1", createdAt: new Date().toISOString(), submissions: [],
-    };
-    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-    addHomework(newHw);
-    setTitle(""); setInstructions(""); setSubject(SUBJECTS[0]); setDueDate(new Date(Date.now() + 3 * 24 * 60 * 60 * 1000));
-    setShowForm(false);
-    Alert.alert("Created! 🎉", "Homework assigned to Class 4S.");
+  const openCreate = () => {
+    setEditingHw(null);
+    setTitle(""); setInstructions(""); setSubject(SUBJECTS[0]);
+    setDueDate(new Date(Date.now() + 3 * 24 * 60 * 60 * 1000));
+    setShowForm(true);
   };
 
-  const handleDelete = (id: string) => {
-    Alert.alert("Delete Homework", "Remove this homework?", [
-      { text: "Cancel", style: "cancel" },
-      { text: "Delete", style: "destructive", onPress: () => { removeHomework(id); setSelectedHw(null); } },
-    ]);
+  const openEdit = (hw: Homework) => {
+    setEditingHw(hw);
+    setTitle(hw.title); setInstructions(hw.instructions); setSubject(hw.subject);
+    setDueDate(new Date(hw.dueDate));
+    setSelectedHw(null);
+    setShowForm(true);
+  };
+
+  const closeForm = () => { setShowForm(false); setEditingHw(null); };
+
+  const handleSave = () => {
+    Keyboard.dismiss();
+    if (!title.trim() || !instructions.trim()) { Alert.alert("Missing Info", "Please fill title and instructions."); return; }
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    if (editingHw) {
+      updateHomework({ ...editingHw, title: title.trim(), subject, instructions: instructions.trim(), dueDate: dueDate.toISOString() });
+    } else {
+      const newHw: Homework = {
+        id: genId(), title: title.trim(), subject, instructions: instructions.trim(),
+        dueDate: dueDate.toISOString(), class: teacher?.class ?? "4S",
+        createdBy: teacher?.id ?? "t1", createdAt: new Date().toISOString(), submissions: [],
+      };
+      addHomework(newHw);
+    }
+    setTitle(""); setInstructions(""); setSubject(SUBJECTS[0]); setDueDate(new Date(Date.now() + 3 * 24 * 60 * 60 * 1000));
+    setShowForm(false); setEditingHw(null);
   };
 
   return (
@@ -101,7 +114,7 @@ export default function TeacherHomeworkScreen() {
           <View>
             <View style={styles.headerRow}>
               <Text style={[styles.title, { color: colors.foreground }]}>Homework 📚</Text>
-              <Pressable onPress={() => setShowForm(true)} style={[styles.addBtn, { backgroundColor: colors.green }]}>
+              <Pressable onPress={openCreate} style={[styles.addBtn, { backgroundColor: colors.green }]}>
                 <Ionicons name="add" size={20} color="#fff" />
                 <Text style={styles.addBtnText}>New</Text>
               </Pressable>
@@ -147,7 +160,7 @@ export default function TeacherHomeworkScreen() {
           <Pressable style={StyleSheet.absoluteFillObject} onPress={closeForm} />
           <View style={[styles.modalCard, { backgroundColor: colors.card }]}>
             <View style={[styles.handle, { backgroundColor: colors.border }]} />
-            <Text style={[styles.modalTitle, { color: colors.foreground }]}>Create Homework</Text>
+            <Text style={[styles.modalTitle, { color: colors.foreground }]}>{editingHw ? "Edit Homework" : "Create Homework"}</Text>
             <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} style={{ maxHeight: 500 }}>
               <Text style={[styles.label, { color: colors.mutedForeground }]}>TITLE</Text>
               <TextInput style={[styles.input, { backgroundColor: colors.muted, color: colors.foreground, borderColor: colors.border }]} placeholder="Homework title" placeholderTextColor={colors.mutedForeground} value={title} onChangeText={setTitle} returnKeyType="done" onSubmitEditing={Keyboard.dismiss} />
@@ -176,8 +189,8 @@ export default function TeacherHomeworkScreen() {
                   </Pressable>
                 ))}
               </View>
-              <Pressable onPress={handleCreate} style={[styles.createBtn, { backgroundColor: colors.green }]}>
-                <Text style={styles.createBtnText}>Assign to Class 4S</Text>
+              <Pressable onPress={handleSave} style={[styles.createBtn, { backgroundColor: editingHw ? colors.primary : colors.green }]}>
+                <Text style={styles.createBtnText}>{editingHw ? "Save Changes" : "Assign to Class 4S"}</Text>
               </Pressable>
               <Pressable onPress={closeForm} style={[styles.cancelBtn, { backgroundColor: colors.muted }]}>
                 <Text style={{ color: colors.mutedForeground, fontFamily: "Inter_600SemiBold", fontSize: 14 }}>Cancel</Text>
@@ -210,10 +223,28 @@ export default function TeacherHomeworkScreen() {
                 ))
               )}
             </ScrollView>
-            <Pressable onPress={() => handleDelete(selectedHw?.id ?? "")} style={[styles.deleteBtn, { backgroundColor: colors.destructive + "18", marginTop: 12 }]}>
-              <Ionicons name="trash-outline" size={16} color={colors.destructive} />
-              <Text style={[styles.deleteBtnText, { color: colors.destructive }]}>Delete Homework</Text>
-            </Pressable>
+            <View style={{ flexDirection: "row", gap: 10, marginTop: 12 }}>
+              <Pressable onPress={() => openEdit(selectedHw!)} style={[styles.deleteBtn, { flex: 1, backgroundColor: colors.primary + "18" }]}>
+                <Ionicons name="create-outline" size={16} color={colors.primary} />
+                <Text style={[styles.deleteBtnText, { color: colors.primary }]}>Edit</Text>
+              </Pressable>
+              {confirmDeleteId === selectedHw?.id ? (
+                <>
+                  <Pressable onPress={() => setConfirmDeleteId(null)} style={[styles.deleteBtn, { flex: 1, backgroundColor: colors.muted }]}>
+                    <Text style={{ color: colors.mutedForeground, fontFamily: "Inter_600SemiBold", fontSize: 13 }}>Cancel</Text>
+                  </Pressable>
+                  <Pressable onPress={() => { removeHomework(selectedHw!.id); setSelectedHw(null); setConfirmDeleteId(null); }} style={[styles.deleteBtn, { flex: 1, backgroundColor: colors.destructive }]}>
+                    <Ionicons name="trash-outline" size={16} color="#fff" />
+                    <Text style={[styles.deleteBtnText, { color: "#fff" }]}>Confirm</Text>
+                  </Pressable>
+                </>
+              ) : (
+                <Pressable onPress={() => setConfirmDeleteId(selectedHw?.id ?? null)} style={[styles.deleteBtn, { flex: 1, backgroundColor: colors.destructive + "18" }]}>
+                  <Ionicons name="trash-outline" size={16} color={colors.destructive} />
+                  <Text style={[styles.deleteBtnText, { color: colors.destructive }]}>Delete</Text>
+                </Pressable>
+              )}
+            </View>
             <Pressable onPress={() => setSelectedHw(null)} style={[styles.cancelBtn, { backgroundColor: colors.muted, marginTop: 10 }]}>
               <Text style={{ color: colors.mutedForeground, fontFamily: "Inter_600SemiBold", fontSize: 14 }}>Close</Text>
             </Pressable>
