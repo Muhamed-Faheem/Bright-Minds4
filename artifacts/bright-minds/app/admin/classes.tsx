@@ -48,34 +48,19 @@ export default function AdminClassesScreen() {
     Keyboard.dismiss();
   };
 
+  const [deletingGradeId, setDeletingGradeId] = useState<string | null>(null);
+
   const handleRemoveDivision = (g: GradeConfig, cls: string) => {
-    Alert.alert("Remove Division", `Remove ${cls} from Grade ${g.grade}?`, [
-      { text: "Cancel", style: "cancel" },
-      {
-        text: "Remove", style: "destructive",
-        onPress: () => {
-          updateGrade({ ...g, classes: g.classes.filter((c) => c !== cls) });
-          Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-        },
-      },
-    ]);
+    updateGrade({ ...g, classes: g.classes.filter((c) => c !== cls) });
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
   };
 
-  const handleRemoveGrade = (g: GradeConfig) => {
-    Alert.alert(
-      "Remove Grade",
-      `Remove Grade ${g.grade} and all its divisions (${g.classes.join(", ") || "none"})?`,
-      [
-        { text: "Cancel", style: "cancel" },
-        {
-          text: "Remove", style: "destructive",
-          onPress: () => {
-            removeGrade(g.grade);
-            Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
-          },
-        },
-      ]
-    );
+  const handleRemoveGrade = (gradeId: string) => {
+    const g = grades.find((gr) => gr.grade === gradeId);
+    if (!g) return;
+    removeGrade(gradeId);
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
+    setDeletingGradeId(null);
   };
 
   return (
@@ -133,9 +118,20 @@ export default function AdminClassesScreen() {
               <Text style={[styles.divCount, { color: colors.mutedForeground }]}>
                 {g.classes.length} division{g.classes.length !== 1 ? "s" : ""}
               </Text>
-              <Pressable onPress={() => handleRemoveGrade(g)} style={styles.deleteGradeBtn}>
-                <Ionicons name="trash-outline" size={16} color="#EF4444" />
-              </Pressable>
+              {deletingGradeId === g.grade ? (
+                <View style={{ flexDirection: "row", gap: 6 }}>
+                  <Pressable onPress={() => setDeletingGradeId(null)} style={[styles.deleteGradeBtn, { backgroundColor: colors.muted, borderRadius: 6, padding: 4 }]}>
+                    <Ionicons name="close" size={15} color={colors.mutedForeground} />
+                  </Pressable>
+                  <Pressable onPress={() => handleRemoveGrade(g.grade)} style={[styles.deleteGradeBtn, { backgroundColor: "#EF4444", borderRadius: 6, padding: 4 }]}>
+                    <Ionicons name="checkmark" size={15} color="#fff" />
+                  </Pressable>
+                </View>
+              ) : (
+                <Pressable onPress={() => setDeletingGradeId(g.grade)} style={styles.deleteGradeBtn}>
+                  <Ionicons name="trash-outline" size={16} color="#EF4444" />
+                </Pressable>
+              )}
             </View>
 
             {/* Existing divisions */}

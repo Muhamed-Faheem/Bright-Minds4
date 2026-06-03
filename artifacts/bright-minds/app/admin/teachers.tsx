@@ -88,12 +88,7 @@ export default function AdminTeachersScreen() {
     setShowForm(true);
   };
 
-  const handleDelete = (t: Teacher) => {
-    Alert.alert("Remove", `Remove ${t.name}?`, [
-      { text: "Cancel", style: "cancel" },
-      { text: "Remove", style: "destructive", onPress: () => { removeTeacher(t.id); setSelectedTeacher(null); } },
-    ]);
-  };
+  const [deletingId, setDeletingId] = useState<string | null>(null);
 
   return (
     <View style={[styles.screen, { backgroundColor: colors.background }]}>
@@ -135,9 +130,20 @@ export default function AdminTeachersScreen() {
             <Pressable onPress={() => { setResetTarget(item); setResetPw(""); setResetPw2(""); }} style={[styles.iconBtn, { backgroundColor: "#F59E0B22" }]}>
               <Ionicons name="key-outline" size={15} color="#F59E0B" />
             </Pressable>
-            <Pressable onPress={() => handleDelete(item)} style={[styles.iconBtn, { backgroundColor: "#EF444418" }]}>
-              <Ionicons name="trash-outline" size={15} color="#EF4444" />
-            </Pressable>
+            {deletingId === item.id ? (
+              <>
+                <Pressable onPress={() => setDeletingId(null)} style={[styles.iconBtn, { backgroundColor: colors.muted }]}>
+                  <Ionicons name="close" size={15} color={colors.mutedForeground} />
+                </Pressable>
+                <Pressable onPress={() => { removeTeacher(item.id); setSelectedTeacher(null); setDeletingId(null); }} style={[styles.iconBtn, { backgroundColor: "#EF4444" }]}>
+                  <Ionicons name="checkmark" size={15} color="#fff" />
+                </Pressable>
+              </>
+            ) : (
+              <Pressable onPress={() => setDeletingId(item.id)} style={[styles.iconBtn, { backgroundColor: "#EF444418" }]}>
+                <Ionicons name="trash-outline" size={15} color="#EF4444" />
+              </Pressable>
+            )}
           </View>
         )}
         ListEmptyComponent={<View style={styles.emptyState}><Ionicons name="school-outline" size={48} color={colors.mutedForeground} /><Text style={[styles.emptyText, { color: colors.mutedForeground }]}>No teachers yet</Text></View>}
