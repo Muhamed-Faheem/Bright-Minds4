@@ -45,7 +45,7 @@ export default function LoginScreen() {
     if (!username.trim() || !password.trim()) { setError("Please enter your username and password."); return; }
     setLoading(true); setError("");
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-    const result = await login(username.trim(), password.trim());
+    const result = await login(username.trim(), password.trim(), role);
     setLoading(false);
     if (!result.success) { setError(result.message); Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error); return; }
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
@@ -164,10 +164,12 @@ export default function LoginScreen() {
             </Pressable>
           </View>
 
-          <Pressable onPress={() => router.push("/register" as any)} style={styles.registerRow}>
-            <Ionicons name="person-add-outline" size={14} color={colors.primary} />
-            <Text style={[styles.registerText, { color: colors.primary }]}>New? Register here — pending admin approval</Text>
-          </Pressable>
+          {(role === "student" || role === "teacher") && (
+            <Pressable onPress={() => router.push("/register" as any)} style={styles.registerRow}>
+              <Ionicons name="person-add-outline" size={14} color={colors.primary} />
+              <Text style={[styles.registerText, { color: colors.primary }]}>New? Register here — pending admin approval</Text>
+            </Pressable>
+          )}
 
           <View style={styles.footerRow}>
             <Text style={[styles.footer, { color: colors.mutedForeground }]}>Abdul's Bright Minds · Gems OOD School</Text>

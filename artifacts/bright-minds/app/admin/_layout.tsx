@@ -23,6 +23,7 @@ export default function AdminLayout() {
       <Tabs.Screen name="index" options={{ title: "Dashboard", tabBarIcon: ({ color, focused }) => <Ionicons name={focused ? "shield" : "shield-outline"} size={22} color={color} /> }} />
       <Tabs.Screen name="students" options={{ title: "Students", tabBarIcon: ({ color, focused }) => <Ionicons name={focused ? "people" : "people-outline"} size={22} color={color} /> }} />
       <Tabs.Screen name="teachers" options={{ title: "Teachers", tabBarIcon: ({ color, focused }) => <Ionicons name={focused ? "school" : "school-outline"} size={22} color={color} /> }} />
+      <Tabs.Screen name="parents" options={{ title: "Parents", tabBarIcon: ({ color, focused }) => <Ionicons name={focused ? "people" : "people-outline"} size={22} color={color} /> }} />
       <Tabs.Screen name="classes" options={{ title: "Classes", tabBarIcon: ({ color, focused }) => <Ionicons name={focused ? "grid" : "grid-outline"} size={22} color={color} /> }} />
       <Tabs.Screen name="registrations" options={{ title: "Requests", tabBarIcon: ({ color, focused }) => <Ionicons name={focused ? "person-add" : "person-add-outline"} size={22} color={color} /> }} />
     </Tabs>

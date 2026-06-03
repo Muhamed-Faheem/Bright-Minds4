@@ -1,9 +1,9 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import React, { createContext, useCallback, useContext, useEffect, useState } from "react";
 import {
-  DailyChallenge, Homework, Quiz, RegistrationRequest, Student, Teacher,
+  DailyChallenge, Homework, Quiz, RegistrationRequest, Student, Teacher, Parent,
   SEED_AI_LEARNING, SEED_CHALLENGES, SEED_HOMEWORK, SEED_QUIZZES,
-  SEED_STUDENTS, SEED_TEACHERS, SEED_TIMETABLE, AILearningCard, TimetableEntry, WeeklyPlan,
+  SEED_STUDENTS, SEED_TEACHERS, SEED_PARENTS, SEED_TIMETABLE, AILearningCard, TimetableEntry, WeeklyPlan,
   getDailyChallenges,
 } from "@/data/seedData";
 import { SEED_AI_LESSONS, AILesson, GRADE_STRUCTURE, GradeConfig } from "@/data/aiLessons";
@@ -35,6 +35,7 @@ interface DataContextType {
   weeklyPlans: WeeklyPlan[];
   students: Student[];
   teachers: Teacher[];
+  parents: Parent[];
   registrations: RegistrationRequest[];
   leaderboard: Student[];
   completedLessons: string[];
@@ -61,6 +62,9 @@ interface DataContextType {
   addTeacher: (teacher: Teacher) => void;
   removeTeacher: (id: string) => void;
   updateTeacher: (teacher: Teacher) => void;
+  addParent: (parent: Parent) => void;
+  removeParent: (id: string) => void;
+  updateParent: (parent: Parent) => void;
   addRegistration: (req: RegistrationRequest) => void;
   approveRegistration: (id: string) => void;
   rejectRegistration: (id: string) => void;
@@ -82,6 +86,7 @@ const KEYS = {
   weeklyPlans: "@bm_weekly_plans",
   students: "@bm_students",
   teachers: "@bm_teachers",
+  parents: "@bm_parents",
   registrations: "@bm_registrations",
   completedLessons: "@bm_completed_lessons",
   lessonStreak: "@bm_lesson_streak",
@@ -148,6 +153,7 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
   const [weeklyPlans, setWeeklyPlans] = useState<WeeklyPlan[]>([]);
   const [students, setStudents] = useState<Student[]>(SEED_STUDENTS);
   const [teachers, setTeachers] = useState<Teacher[]>(SEED_TEACHERS);
+  const [parents, setParents] = useState<Parent[]>(SEED_PARENTS);
   const [registrations, setRegistrations] = useState<RegistrationRequest[]>([]);
   const [completedLessons, setCompletedLessons] = useState<string[]>([]);
   const [lessonStreak, setLessonStreak] = useState(0);
@@ -168,6 +174,7 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
           { data: wp, isNew: wpNew },
           { data: st, isNew: stNew },
           { data: tc, isNew: tcNew },
+          { data: pr, isNew: prNew },
           { data: reg, isNew: regNew },
           { data: gr, isNew: grNew },
           { data: cs, isNew: csNew },
@@ -178,6 +185,7 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
           loadShared<WeeklyPlan>("weeklyPlans", KEYS.weeklyPlans, []),
           loadShared<Student>("students", KEYS.students, SEED_STUDENTS),
           loadShared<Teacher>("teachers", KEYS.teachers, SEED_TEACHERS),
+          loadShared<Parent>("parents", KEYS.parents, SEED_PARENTS),
           loadShared<RegistrationRequest>("registrations", KEYS.registrations, []),
           loadShared<GradeConfig>("grades", KEYS.grades, GRADE_STRUCTURE),
           loadShared<string>("customSubjects", KEYS.customSubjects, []),
@@ -189,6 +197,7 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
         setWeeklyPlans(wp); if (wpNew) pushToApi("weeklyPlans", wp as unknown[]);
         setStudents(st); if (stNew) pushToApi("students", st as unknown[]);
         setTeachers(tc); if (tcNew) pushToApi("teachers", tc as unknown[]);
+        setParents(pr); if (prNew) pushToApi("parents", pr as unknown[]);
         setRegistrations(reg); if (regNew) pushToApi("registrations", reg as unknown[]);
         setGrades(gr); if (grNew) pushToApi("grades", gr as unknown[]);
         setCustomSubjects(cs as string[]); if (csNew) pushToApi("customSubjects", cs as unknown[]);
@@ -274,6 +283,15 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
   }, []);
   const updateTeacher = useCallback((teacher: Teacher) => {
     setTeachers((prev) => { const u = prev.map((t) => t.id === teacher.id ? teacher : t); persistShared("teachers", KEYS.teachers, u); return u; });
+  }, []);
+  const addParent = useCallback((parent: Parent) => {
+    setParents((prev) => { const u = [...prev, parent]; persistShared("parents", KEYS.parents, u); return u; });
+  }, []);
+  const removeParent = useCallback((id: string) => {
+    setParents((prev) => { const u = prev.filter((p) => p.id !== id); persistShared("parents", KEYS.parents, u); return u; });
+  }, []);
+  const updateParent = useCallback((parent: Parent) => {
+    setParents((prev) => { const u = prev.map((p) => p.id === parent.id ? parent : p); persistShared("parents", KEYS.parents, u); return u; });
   }, []);
   const addRegistration = useCallback((req: RegistrationRequest) => {
     setRegistrations((prev) => { const u = [req, ...prev]; persistShared("registrations", KEYS.registrations, u); return u; });
@@ -397,13 +415,14 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
   return (
     <DataContext.Provider value={{
       quizzes, homework, timetable, challenges: SEED_CHALLENGES, todayChallenges, completedChallengeIds,
-      aiCards: SEED_AI_LEARNING, aiLessons: SEED_AI_LESSONS, weeklyPlans, students, teachers,
+      aiCards: SEED_AI_LEARNING, aiLessons: SEED_AI_LESSONS, weeklyPlans, students, teachers, parents,
       registrations, leaderboard, completedLessons, lessonStreak, quizResults, grades,
       customSubjects, unlockedLocations,
       addHomework, updateHomework, removeHomework, addQuiz, removeQuiz, updateQuiz, submitHomework,
       addWeeklyPlan, updateTimetable, getTodayTimetable,
       addStudent, removeStudent, updateStudent,
       addTeacher, removeTeacher, updateTeacher,
+      addParent, removeParent, updateParent,
       addRegistration, approveRegistration, rejectRegistration,
       addCompletedLesson, addQuizResult, getWeakSubject, addGrade, updateGrade, removeGrade, addCustomSubject,
       unlockLocation, completeChallenge,

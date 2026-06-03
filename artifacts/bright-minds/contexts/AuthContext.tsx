@@ -6,7 +6,7 @@ import { getApiBase } from "@/utils/api";
 interface AuthContextType {
   user: AppUser | null;
   isLoading: boolean;
-  login: (username: string, password: string) => Promise<{ success: boolean; message: string }>;
+  login: (username: string, password: string, role: string) => Promise<{ success: boolean; message: string }>;
   logout: () => Promise<void>;
   updatePoints: (points: number) => void;
   updateAvatar: (avatar: string) => void;
@@ -20,6 +20,7 @@ const AuthContext = createContext<AuthContextType | null>(null);
 const STORAGE_KEY = "@bright_minds_user";
 const EXTRA_STUDENTS_KEY = "@bm_students";
 const EXTRA_TEACHERS_KEY = "@bm_teachers";
+const EXTRA_PARENTS_KEY = "@bm_parents";
 const OVERRIDES_CACHE_KEY = "@bm_password_overrides";
 
 async function getOverrides(): Promise<Record<string, string>> {
@@ -82,7 +83,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       .finally(() => setIsLoading(false));
   }, []);
 
-  const login = useCallback(async (username: string, password: string) => {
+  const login = useCallback(async (username: string, password: string, role: string) => {
     const lower = username.toLowerCase().trim();
     const overrides = await getOverrides();
 
@@ -91,16 +92,25 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
     if (!foundUser) {
       try {
-        const [stRaw, tcRaw] = await Promise.all([
+        const [stRaw, tcRaw, prRaw] = await Promise.all([
           AsyncStorage.getItem(EXTRA_STUDENTS_KEY),
           AsyncStorage.getItem(EXTRA_TEACHERS_KEY),
+          AsyncStorage.getItem(EXTRA_PARENTS_KEY),
         ]);
-        const extras = [...(stRaw ? JSON.parse(stRaw) : []), ...(tcRaw ? JSON.parse(tcRaw) : [])];
+        const extras = [
+          ...(stRaw ? JSON.parse(stRaw) : []),
+          ...(tcRaw ? JSON.parse(tcRaw) : []),
+          ...(prRaw ? JSON.parse(prRaw) : []),
+        ];
         foundUser = extras.find((u: AppUser) => u.username.toLowerCase() === lower);
       } catch (_) {}
     }
 
     if (!foundUser) return { success: false, message: "Invalid username or password." };
+
+    if (foundUser.role !== role) {
+      return { success: false, message: `This account is not a ${role} account. Please select the correct role.` };
+    }
 
     const effectivePassword = overrides[lower] ?? foundUser.password;
     if (effectivePassword !== password) return { success: false, message: "Invalid username or password." };
