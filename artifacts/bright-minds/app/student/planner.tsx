@@ -4,7 +4,7 @@ import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-n
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useData } from "@/contexts/DataContext";
 import { useColors } from "@/hooks/useColors";
-import { ACTIVITY_LABELS, SUBJECT_COLORS } from "@/data/seedData";
+import { SUBJECT_COLORS } from "@/data/seedData";
 
 export default function StudentPlannerScreen() {
   const colors = useColors();
@@ -18,16 +18,16 @@ export default function StudentPlannerScreen() {
   const [viewingId, setViewingId] = useState<string | null>(null);
   const current = myPlanners.find((p) => p.id === viewingId) ?? myPlanners[0] ?? null;
 
+  const hasActivities = current && Object.entries(current.activities).some(([, v]) => v.trim());
+
   return (
     <View style={[styles.screen, { backgroundColor: colors.background }]}>
       <ScrollView contentContainerStyle={{ paddingTop: topPt + 8, paddingBottom: botPt }} showsVerticalScrollIndicator={false}>
 
         {/* Header */}
         <View style={styles.headerRow}>
-          <View>
-            <Text style={[styles.title, { color: colors.foreground }]}>Weekly Plan 📋</Text>
-            <Text style={[styles.subtitle, { color: colors.mutedForeground }]}>Class 4S · Teaching &amp; Learning</Text>
-          </View>
+          <Text style={[styles.title, { color: colors.foreground }]}>Weekly Plan 📋</Text>
+          <Text style={[styles.subtitle, { color: colors.mutedForeground }]}>Class 4S · What we're learning this week</Text>
         </View>
 
         {/* Week selector */}
@@ -38,9 +38,7 @@ export default function StudentPlannerScreen() {
               return (
                 <Pressable key={p.id} onPress={() => setViewingId(p.id)}
                   style={[styles.weekTab, { backgroundColor: active ? colors.primary : colors.card, borderColor: active ? colors.primary : colors.border }]}>
-                  <Text style={[styles.weekTabText, { color: active ? "#fff" : colors.foreground }]} numberOfLines={1}>
-                    {p.weekLabel}
-                  </Text>
+                  <Text style={[styles.weekTabText, { color: active ? "#fff" : colors.foreground }]} numberOfLines={1}>{p.weekLabel}</Text>
                 </Pressable>
               );
             })}
@@ -51,67 +49,75 @@ export default function StudentPlannerScreen() {
           <View style={[styles.emptyCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
             <Text style={{ fontSize: 40, marginBottom: 8 }}>📋</Text>
             <Text style={[styles.emptyTitle, { color: colors.foreground }]}>No plan yet</Text>
-            <Text style={[styles.emptyText, { color: colors.mutedForeground }]}>Your teacher hasn't published a plan for this week yet</Text>
+            <Text style={[styles.emptyText, { color: colors.mutedForeground }]}>Your teacher hasn't published this week's plan yet</Text>
           </View>
         ) : (
-          <View style={{ paddingHorizontal: 16 }}>
-            {/* Week label banner */}
-            <View style={[styles.weekBanner, { backgroundColor: colors.primary + "18", borderColor: colors.primary + "33" }]}>
+          <View style={{ paddingHorizontal: 16, gap: 12 }}>
+
+            {/* Week banner */}
+            <View style={[styles.weekBanner, { backgroundColor: colors.primary + "15", borderColor: colors.primary + "30" }]}>
               <Ionicons name="calendar-outline" size={16} color={colors.primary} />
               <Text style={[styles.weekBannerText, { color: colors.primary }]}>Week of {current.weekLabel}</Text>
             </View>
 
-            {/* Subject/Topics/Outcome table */}
-            <View style={[styles.tableCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
-              <View style={[styles.tableHeader, { backgroundColor: colors.primary }]}>
-                <Text style={[styles.thSubject, styles.thText]}>SUBJECT</Text>
-                <Text style={[styles.thTopics, styles.thText]}>TOPICS</Text>
-                <Text style={[styles.thOutcome, styles.thText]}>LEARNING OUTCOME</Text>
-              </View>
-
-              {current.rows.map((row, idx) => {
-                const subColor = SUBJECT_COLORS[row.subject] ?? colors.primary;
-                const isLast = idx === current.rows.length - 1;
-                const isEven = idx % 2 === 0;
-                return (
-                  <View key={row.id}
-                    style={[styles.tableRow, { borderBottomColor: colors.border, borderBottomWidth: isLast ? 0 : 1, backgroundColor: isEven ? colors.card : colors.muted + "60" }]}>
-                    <View style={styles.cellSubject}>
-                      <View style={[styles.subjectBadge, { backgroundColor: subColor + "18" }]}>
-                        <Text style={[styles.subjectBadgeText, { color: subColor }]}>{row.subject}</Text>
-                      </View>
-                    </View>
-                    <View style={styles.cellTopics}>
-                      <Text style={[styles.cellText, { color: colors.foreground }]}>{row.topics}</Text>
-                    </View>
-                    <View style={styles.cellOutcome}>
-                      <Text style={[styles.cellText, { color: colors.foreground }]}>{row.learningOutcome}</Text>
-                    </View>
+            {/* Subject cards — one card per row for full text visibility */}
+            {current.rows.map((row) => {
+              const subColor = SUBJECT_COLORS[row.subject] ?? colors.primary;
+              return (
+                <View key={row.id} style={[styles.subjectCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
+                  {/* Subject name bar */}
+                  <View style={[styles.subjectBar, { backgroundColor: subColor }]}>
+                    <Text style={styles.subjectBarText}>{row.subject}</Text>
                   </View>
-                );
-              })}
-            </View>
+
+                  <View style={styles.subjectBody}>
+                    {/* Topics */}
+                    {!!row.topics && (
+                      <View style={styles.fieldBlock}>
+                        <View style={styles.fieldLabelRow}>
+                          <Ionicons name="book-outline" size={13} color={subColor} />
+                          <Text style={[styles.fieldLabel, { color: subColor }]}>Topics</Text>
+                        </View>
+                        <Text style={[styles.fieldValue, { color: colors.foreground }]}>{row.topics}</Text>
+                      </View>
+                    )}
+
+                    {/* Learning Outcome */}
+                    {!!row.learningOutcome && (
+                      <View style={[styles.fieldBlock, { borderTopWidth: row.topics ? 1 : 0, borderTopColor: colors.border }]}>
+                        <View style={styles.fieldLabelRow}>
+                          <Ionicons name="checkmark-circle-outline" size={13} color={subColor} />
+                          <Text style={[styles.fieldLabel, { color: subColor }]}>Learning Outcome</Text>
+                        </View>
+                        <Text style={[styles.fieldValue, { color: colors.foreground }]}>{row.learningOutcome}</Text>
+                      </View>
+                    )}
+                  </View>
+                </View>
+              );
+            })}
 
             {/* Activities section */}
-            {ACTIVITY_LABELS.some((l) => current.activities[l]) && (
+            {hasActivities && (
               <View style={[styles.activitiesCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
                 <View style={[styles.activitiesHeader, { backgroundColor: colors.accent }]}>
                   <Ionicons name="star" size={14} color="#fff" />
                   <Text style={styles.activitiesHeaderText}>Activities for the Week</Text>
                 </View>
-                {ACTIVITY_LABELS.map((label) => {
-                  const val = current.activities[label];
-                  if (!val) return null;
-                  return (
-                    <View key={label} style={[styles.activityRow, { borderBottomColor: colors.border }]}>
-                      <View style={[styles.activityDot, { backgroundColor: colors.accent }]} />
-                      <Text style={[styles.activityLabel, { color: colors.foreground }]}>
-                        <Text style={{ fontFamily: "Inter_700Bold" }}>{label}:</Text>
-                        {"  "}{val}
-                      </Text>
-                    </View>
-                  );
-                })}
+
+                {/* 2-column layout */}
+                <View style={[styles.actColHeader, { backgroundColor: colors.muted }]}>
+                  <Text style={[styles.actColHeaderText, { color: colors.mutedForeground }]}>ACTIVITY</Text>
+                  <Text style={[styles.actColHeaderText, styles.actColHeaderWide, { color: colors.mutedForeground }]}>DETAILS</Text>
+                </View>
+
+                {Object.entries(current.activities).filter(([, v]) => v.trim()).map(([label, value], idx, arr) => (
+                  <View key={label}
+                    style={[styles.activityRow, { borderBottomColor: colors.border, borderBottomWidth: idx === arr.length - 1 ? 0 : 1 }]}>
+                    <Text style={[styles.activityLabel, { color: colors.primary }]}>{label}</Text>
+                    <Text style={[styles.activityValue, { color: colors.foreground }]}>{value}</Text>
+                  </View>
+                ))}
               </View>
             )}
           </View>
@@ -131,25 +137,23 @@ const styles = StyleSheet.create({
   emptyCard: { marginHorizontal: 16, borderRadius: 16, padding: 32, alignItems: "center", gap: 8, borderWidth: 1.5, borderStyle: "dashed" },
   emptyTitle: { fontSize: 16, fontFamily: "Inter_600SemiBold" },
   emptyText: { fontSize: 13, fontFamily: "Inter_400Regular", textAlign: "center" },
-  weekBanner: { flexDirection: "row", alignItems: "center", gap: 8, borderRadius: 12, borderWidth: 1, padding: 12, marginBottom: 12 },
+  weekBanner: { flexDirection: "row", alignItems: "center", gap: 8, borderRadius: 12, borderWidth: 1, padding: 12 },
   weekBannerText: { fontSize: 14, fontFamily: "Inter_600SemiBold" },
-  tableCard: { borderRadius: 16, borderWidth: 1, overflow: "hidden", marginBottom: 14 },
-  tableHeader: { flexDirection: "row", paddingVertical: 10, paddingHorizontal: 10 },
-  thText: { color: "#fff", fontSize: 10, fontFamily: "Inter_700Bold", letterSpacing: 0.5 },
-  thSubject: { width: 88 },
-  thTopics: { flex: 1, marginLeft: 8 },
-  thOutcome: { flex: 1, marginLeft: 8 },
-  tableRow: { flexDirection: "row", paddingVertical: 13, paddingHorizontal: 10 },
-  cellSubject: { width: 88, justifyContent: "flex-start", paddingRight: 4 },
-  cellTopics: { flex: 1, marginLeft: 8, paddingRight: 4 },
-  cellOutcome: { flex: 1, marginLeft: 8 },
-  subjectBadge: { borderRadius: 8, paddingHorizontal: 7, paddingVertical: 5, alignSelf: "flex-start" },
-  subjectBadgeText: { fontSize: 10, fontFamily: "Inter_700Bold" },
-  cellText: { fontSize: 12, fontFamily: "Inter_400Regular", lineHeight: 18 },
-  activitiesCard: { borderRadius: 16, borderWidth: 1, overflow: "hidden", marginBottom: 14 },
+  subjectCard: { borderRadius: 14, borderWidth: 1, overflow: "hidden" },
+  subjectBar: { paddingHorizontal: 14, paddingVertical: 10 },
+  subjectBarText: { color: "#fff", fontSize: 13, fontFamily: "Inter_700Bold", letterSpacing: 0.3 },
+  subjectBody: { },
+  fieldBlock: { padding: 14 },
+  fieldLabelRow: { flexDirection: "row", alignItems: "center", gap: 5, marginBottom: 6 },
+  fieldLabel: { fontSize: 11, fontFamily: "Inter_700Bold", letterSpacing: 0.4 },
+  fieldValue: { fontSize: 14, fontFamily: "Inter_400Regular", lineHeight: 22 },
+  activitiesCard: { borderRadius: 16, borderWidth: 1, overflow: "hidden", marginBottom: 4 },
   activitiesHeader: { flexDirection: "row", alignItems: "center", gap: 6, paddingVertical: 10, paddingHorizontal: 12 },
   activitiesHeaderText: { color: "#fff", fontSize: 12, fontFamily: "Inter_700Bold", letterSpacing: 0.3 },
-  activityRow: { flexDirection: "row", alignItems: "flex-start", gap: 8, paddingHorizontal: 12, paddingVertical: 10, borderBottomWidth: 1 },
-  activityDot: { width: 7, height: 7, borderRadius: 4, marginTop: 5 },
-  activityLabel: { fontSize: 13, fontFamily: "Inter_400Regular", flex: 1, lineHeight: 20 },
+  actColHeader: { flexDirection: "row", paddingHorizontal: 12, paddingVertical: 7 },
+  actColHeaderText: { flex: 1, fontSize: 10, fontFamily: "Inter_700Bold", letterSpacing: 0.4 },
+  actColHeaderWide: { flex: 2 },
+  activityRow: { flexDirection: "row", gap: 10, paddingHorizontal: 12, paddingVertical: 11 },
+  activityLabel: { flex: 1, fontSize: 12, fontFamily: "Inter_700Bold", lineHeight: 18 },
+  activityValue: { flex: 2, fontSize: 13, fontFamily: "Inter_400Regular", lineHeight: 20 },
 });
