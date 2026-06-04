@@ -261,6 +261,13 @@ export default function TeacherHomeworkScreen() {
                     </Pressable>
                   ))}
                 </ScrollView>
+                <TextInput
+                  style={[styles.input, { backgroundColor: colors.muted, color: colors.foreground, borderColor: colors.border, marginBottom: 4 }]}
+                  placeholder="Or type a custom subject name..."
+                  placeholderTextColor={colors.mutedForeground}
+                  value={SUBJECTS.includes(subject) ? "" : subject}
+                  onChangeText={(v) => setSubject(v || SUBJECTS[0])}
+                />
 
                 {/* Assign To */}
                 <Text style={[styles.label, { color: colors.mutedForeground }]}>ASSIGN TO</Text>
