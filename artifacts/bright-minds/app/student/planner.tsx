@@ -12,7 +12,7 @@ export default function StudentPlannerScreen() {
   const { planners } = useData();
 
   const topPt = insets.top + (Platform.OS === "web" ? 67 : 0);
-  const botPt = insets.bottom + (Platform.OS === "web" ? 60 : 110);
+  const botPt = insets.bottom + (Platform.OS === "web" ? 140 : 120);
 
   const myPlanners = planners.filter((p) => p.class === "4S");
   const [viewingId, setViewingId] = useState<string | null>(null);
@@ -25,7 +25,7 @@ export default function StudentPlannerScreen() {
   return (
     <View style={[styles.screen, { backgroundColor: colors.background }]}>
       <ScrollView
-        contentContainerStyle={{ flexGrow: 1, paddingTop: topPt + 8, paddingBottom: botPt }}
+        contentContainerStyle={{ paddingTop: topPt + 8, paddingBottom: botPt }}
         showsVerticalScrollIndicator={false}
       >
         {/* Header */}
