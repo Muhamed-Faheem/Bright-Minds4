@@ -4,6 +4,7 @@ import {
   DailyChallenge, Homework, Quiz, RegistrationRequest, Student, Teacher, Parent,
   SEED_AI_LEARNING, SEED_CHALLENGES, SEED_HOMEWORK, SEED_QUIZZES,
   SEED_STUDENTS, SEED_TEACHERS, SEED_PARENTS, SEED_TIMETABLE, AILearningCard, TimetableEntry, WeeklyPlan,
+  ClassWeeklyPlanner,
   getDailyChallenges,
 } from "@/data/seedData";
 import { SEED_AI_LESSONS, AILesson, GRADE_STRUCTURE, GradeConfig } from "@/data/aiLessons";
@@ -33,6 +34,7 @@ interface DataContextType {
   aiCards: AILearningCard[];
   aiLessons: AILesson[];
   weeklyPlans: WeeklyPlan[];
+  planners: ClassWeeklyPlanner[];
   students: Student[];
   teachers: Teacher[];
   parents: Parent[];
@@ -54,6 +56,9 @@ interface DataContextType {
   updateQuiz: (quiz: Quiz) => void;
   submitHomework: (homeworkId: string, studentId: string, studentName: string, note: string) => void;
   addWeeklyPlan: (plan: WeeklyPlan) => void;
+  addPlanner: (planner: ClassWeeklyPlanner) => void;
+  updatePlanner: (planner: ClassWeeklyPlanner) => void;
+  removePlanner: (id: string) => void;
   updateTimetable: (entries: TimetableEntry[]) => void;
   getTodayTimetable: () => TimetableEntry[];
   addStudent: (student: Student) => void;
@@ -91,6 +96,7 @@ const KEYS = {
   completedLessons: "@bm_completed_lessons",
   lessonStreak: "@bm_lesson_streak",
   quizResults: "@bm_quiz_results",
+  planners: "@bm_planners",
   grades: "@bm_grades",
   customSubjects: "@bm_custom_subjects",
   unlockedLocations: "@bm_unlocked_locations",
@@ -151,6 +157,7 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
   const [homework, setHomework] = useState<Homework[]>(SEED_HOMEWORK);
   const [timetable, setTimetable] = useState<TimetableEntry[]>(SEED_TIMETABLE);
   const [weeklyPlans, setWeeklyPlans] = useState<WeeklyPlan[]>([]);
+  const [planners, setPlanners] = useState<ClassWeeklyPlanner[]>([]);
   const [students, setStudents] = useState<Student[]>(SEED_STUDENTS);
   const [teachers, setTeachers] = useState<Teacher[]>(SEED_TEACHERS);
   const [parents, setParents] = useState<Parent[]>(SEED_PARENTS);
@@ -172,6 +179,7 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
           { data: hw, isNew: hwNew },
           { data: tt, isNew: ttNew },
           { data: wp, isNew: wpNew },
+          { data: pl, isNew: plNew },
           { data: st, isNew: stNew },
           { data: tc, isNew: tcNew },
           { data: pr, isNew: prNew },
@@ -183,6 +191,7 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
           loadShared<Homework>("homework", KEYS.homework, SEED_HOMEWORK),
           loadShared<TimetableEntry>("timetable", KEYS.timetable, SEED_TIMETABLE),
           loadShared<WeeklyPlan>("weeklyPlans", KEYS.weeklyPlans, []),
+          loadShared<ClassWeeklyPlanner>("planners", KEYS.planners, []),
           loadShared<Student>("students", KEYS.students, SEED_STUDENTS),
           loadShared<Teacher>("teachers", KEYS.teachers, SEED_TEACHERS),
           loadShared<Parent>("parents", KEYS.parents, SEED_PARENTS),
@@ -195,6 +204,7 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
         setHomework(hw); if (hwNew) pushToApi("homework", hw as unknown[]);
         setTimetable(tt); if (ttNew) pushToApi("timetable", tt as unknown[]);
         setWeeklyPlans(wp); if (wpNew) pushToApi("weeklyPlans", wp as unknown[]);
+        setPlanners(pl); if (plNew) pushToApi("planners", pl as unknown[]);
         setStudents(st); if (stNew) pushToApi("students", st as unknown[]);
         setTeachers(tc); if (tcNew) pushToApi("teachers", tc as unknown[]);
         setParents(pr); if (prNew) pushToApi("parents", pr as unknown[]);
@@ -255,6 +265,15 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
   }, []);
   const addWeeklyPlan = useCallback((plan: WeeklyPlan) => {
     setWeeklyPlans((prev) => { const u = [plan, ...prev]; persistShared("weeklyPlans", KEYS.weeklyPlans, u); return u; });
+  }, []);
+  const addPlanner = useCallback((planner: ClassWeeklyPlanner) => {
+    setPlanners((prev) => { const u = [planner, ...prev]; persistShared("planners", KEYS.planners, u); return u; });
+  }, []);
+  const updatePlanner = useCallback((planner: ClassWeeklyPlanner) => {
+    setPlanners((prev) => { const u = prev.map((p) => p.id === planner.id ? planner : p); persistShared("planners", KEYS.planners, u); return u; });
+  }, []);
+  const removePlanner = useCallback((id: string) => {
+    setPlanners((prev) => { const u = prev.filter((p) => p.id !== id); persistShared("planners", KEYS.planners, u); return u; });
   }, []);
   const updateTimetable = useCallback((entries: TimetableEntry[]) => {
     setTimetable(entries); persistShared("timetable", KEYS.timetable, entries);
@@ -415,11 +434,11 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
   return (
     <DataContext.Provider value={{
       quizzes, homework, timetable, challenges: SEED_CHALLENGES, todayChallenges, completedChallengeIds,
-      aiCards: SEED_AI_LEARNING, aiLessons: SEED_AI_LESSONS, weeklyPlans, students, teachers, parents,
+      aiCards: SEED_AI_LEARNING, aiLessons: SEED_AI_LESSONS, weeklyPlans, planners, students, teachers, parents,
       registrations, leaderboard, completedLessons, lessonStreak, quizResults, grades,
       customSubjects, unlockedLocations,
       addHomework, updateHomework, removeHomework, addQuiz, removeQuiz, updateQuiz, submitHomework,
-      addWeeklyPlan, updateTimetable, getTodayTimetable,
+      addWeeklyPlan, addPlanner, updatePlanner, removePlanner, updateTimetable, getTodayTimetable,
       addStudent, removeStudent, updateStudent,
       addTeacher, removeTeacher, updateTeacher,
       addParent, removeParent, updateParent,

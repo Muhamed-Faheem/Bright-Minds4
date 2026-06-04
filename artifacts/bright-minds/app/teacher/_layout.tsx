@@ -26,7 +26,7 @@ export default function TeacherLayout() {
       <Tabs.Screen name="homework" options={{ title: "Homework", tabBarIcon: ({ color, focused }) => <Ionicons name={focused ? "book" : "book-outline"} size={22} color={color} /> }} />
       <Tabs.Screen name="quizzes" options={{ title: "Quizzes", tabBarIcon: ({ color, focused }) => <Ionicons name={focused ? "school" : "school-outline"} size={22} color={color} /> }} />
       <Tabs.Screen name="timetable" options={{ title: "Timetable", tabBarIcon: ({ color, focused }) => <Ionicons name={focused ? "time" : "time-outline"} size={22} color={color} /> }} />
-      <Tabs.Screen name="planner" options={{ href: null }} />
+      <Tabs.Screen name="planner" options={{ title: "Planner", tabBarIcon: ({ color, focused }) => <Ionicons name={focused ? "clipboard" : "clipboard-outline"} size={22} color={color} /> }} />
     </Tabs>
   );
 }

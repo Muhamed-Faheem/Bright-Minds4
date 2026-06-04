@@ -6,8 +6,8 @@ const router = Router();
 const DATA_DIR = join(__dirname, "../data");
 
 const ALLOWED_COLLECTIONS = [
-  "students", "teachers", "registrations", "homework",
-  "quizzes", "timetable", "weeklyPlans", "grades", "customSubjects",
+  "students", "teachers", "parents", "registrations", "homework",
+  "quizzes", "timetable", "weeklyPlans", "planners", "grades", "customSubjects",
 ];
 
 function getFilePath(collection: string): string {

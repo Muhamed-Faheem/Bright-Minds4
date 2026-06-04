@@ -143,6 +143,32 @@ export interface WeeklyPlan {
   teacherId: string;
 }
 
+export interface PlannerRow {
+  id: string;
+  subject: string;
+  topics: string;
+  learningOutcome: string;
+}
+
+export const ACTIVITY_LABELS = [
+  "Assembly",
+  "Thoughtful Tuesday",
+  "Wellness Wednesday",
+  "Thankful Thursday",
+  "Beyond 100 Initiative",
+  "Friday Feelers",
+  "Leadership Gemstones",
+];
+
+export interface ClassWeeklyPlanner {
+  id: string;
+  weekLabel: string;
+  rows: PlannerRow[];
+  activities: Record<string, string>;
+  class: string;
+  publishedAt: string;
+}
+
 export const SUBJECTS = ["Mathematics", "Science", "English", "GK", "Islamic Studies", "Art", "Computer", "Physical Education"];
 
 export const SUBJECT_COLORS: Record<string, string> = {

@@ -1,1 +1,1 @@
-[]
+[{"id":"p1","name":"Abdul's Parent","username":"parent","password":"parent123","role":"parent","childId":"s1","childName":"Abdul Ahad","avatar":"👨"},{"id":"p2","name":"Mrs. Ali (Sara's Parent)","username":"parent2","password":"parent123","role":"parent","childId":"s2","childName":"Sara Ali","avatar":"👩"},{"id":"p3","name":"Mr. Malik (Zaid's Parent)","username":"parent3","password":"parent123","role":"parent","childId":"s4","childName":"Zaid Malik","avatar":"👨"}]

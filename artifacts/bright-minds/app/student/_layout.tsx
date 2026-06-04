@@ -56,6 +56,7 @@ export default function StudentLayout() {
           ),
         }}
       />
+      <Tabs.Screen name="planner" options={{ title: "Planner", tabBarIcon: ({ color, focused }) => <Ionicons name={focused ? "clipboard" : "clipboard-outline"} size={22} color={color} /> }} />
       <Tabs.Screen name="quiz/[subject]" options={{ href: null }} />
     </Tabs>
   );
